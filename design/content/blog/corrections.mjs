@@ -67,11 +67,28 @@ export const FORBIDDEN = [
   /koko suomessa/i, /koko suomen alueella/i, /valtakunnallisesti/i,
 ];
 
+/**
+ * Sentences that stopped being true when the private driver WITH a car was
+ * added (owner's brief, December 2026, section 4.7): the article said the
+ * service never includes a car and is "always" the customer's own.
+ */
+const CAR = '<a href="/yksityiskuljettaja/">';
+export const SERVICE_CORRECTIONS = [
+  [
+    'Kuljettajapalvelu ei tarkoita asiakkaalle tarjottavaa autoa. Palvelun idea on yksinkertainen: sinun autosi, ammattikuljettaja ratissa.',
+    `Voit varata kuljettajan omaan autoosi tai ${CAR}yksityiskuljettajan ja premium-auton</a>. Kun käytät omaa autoasi, idea on yksinkertainen: sinun autosi, ammattikuljettaja ratissa.`,
+  ],
+  [
+    'Jos taas tarvitset asiakkaalle annettavaa autoa, kyse on eri palvelusta. DriveMen toimintamalli perustuu aina siihen, että ammattikuljettaja ajaa asiakkaan omaa autoa.',
+    `Jos tarvitset myös auton, valitse ${CAR}yksityiskuljettaja ja premium-auto</a>. Oma kuljettaja -palvelussa ammattikuljettaja ajaa asiakkaan omaa autoa.`,
+  ],
+];
+
 /** Apply the corrections to one article's HTML. Returns { html, applied }. */
 export function correct(html) {
   let out = html;
   let applied = 0;
-  for (const [from, to] of CORRECTIONS) {
+  for (const [from, to] of [...CORRECTIONS, ...SERVICE_CORRECTIONS]) {
     if (out.includes(from)) { out = out.split(from).join(to); applied++; }
   }
   return { html: out, applied };

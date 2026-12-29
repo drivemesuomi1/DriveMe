@@ -22,6 +22,7 @@ const SERVICE_LABEL = {
     glass: 'Lasi-, kori- tai takaisinkutsuajo', pickupReturn: 'Auton nouto ja palautus',
     relocation: 'Auton siirtopalvelu', dealer: 'Palautus autoliikkeeseen tai leasingyhtiölle',
     journey: 'Kuljettaja matkalle omalla autolla',
+    chauffeur: 'Yksityiskuljettaja ja auto',
     personalDriver: 'Oma kuljettaja', safeRideHome: 'Turvallinen kotiinkuljetus',
     airport: 'Kuljettaja lentoasemalle', business: 'Yritysasiakkuus',
   },
@@ -46,6 +47,7 @@ const SERVICE_LABEL = {
     glass: 'Glass, body shop or recall run', pickupReturn: 'Pickup and return',
     relocation: 'Vehicle relocation', dealer: 'Dealer or lease handover',
     journey: 'Driver for your journey',
+    chauffeur: 'Private driver with a car',
     personalDriver: 'Personal driver', safeRideHome: 'Safe ride home',
     airport: 'Airport driver', business: 'Corporate account',
   },
@@ -105,9 +107,11 @@ const COPY = {
     title: 'Kiitos tarjouspyynnöstäsi!',
     lede: 'DriveMe-tiimi ottaa sinuun yhteyttä 24 tunnin kuluessa. Varauksesi on vahvistettu vasta, kun hyväksyt tarjouksemme ja saat meiltä kirjallisen vahvistuksen.',
     next: 'Luemme pyyntösi ja lähetämme kiinteän hinnan. Jos jokin yksityiskohta puuttuu, kysymme sen ensin. Siirto vahvistetaan vasta kun hyväksyt tarjouksen - silloin sovimme avainten luovutuksen ja laskutuksen.',
+    // Our car: no keys to hand over and no third-party provider to pay.
+    nextChauffeur: 'Tarkistamme saatavuuden ja lähetämme kiinteän hinnan. Kun hyväksyt tarjouksen, saat kirjallisen vahvistuksen.',
     third: 'Kolmannen osapuolen palvelut — katsastus, huolto, renkaat, pesu tai muu vastaava — maksat suoraan valitsemallesi palveluntarjoajalle. Ne eivät sisälly DriveMe-hintaan.',
     detailsHead: 'Tarjouspyyntösi',
-    rows: { ref:'Viite', when:'Ajankohta', pickup:'Noutopaikka', dest:'Määränpää', type:'Palvelu', price:'Hinta', pay:'Maksutapa', offer:'Etukoodi' },
+    rows: { ref:'Viite', when:'Ajankohta', pickup:'Noutopaikka', dest:'Määränpää', type:'Palvelu', price:'Hinta', pay:'Maksutapa', offer:'Etukoodi', flight:'Lennon numero' },
     open: 'Avoin — kuljettaja pysyy mukanasi',
     hourly: (h) => `Tuntiveloitus${h ? ` · ${h} h` : ''}`,
     p2p: 'Pisteestä pisteeseen',
@@ -137,9 +141,10 @@ const COPY = {
     title: 'Thank you for your enquiry!',
     lede: 'The DriveMe team will contact you within 24 hours. Your booking is confirmed only after you accept our quote and receive our written confirmation.',
     next: 'We read your enquiry and send a fixed price. If a detail is missing we ask for it first. The transfer is confirmed once you accept the quote - that is when we agree the key handover and the invoicing.',
+    nextChauffeur: 'We check availability and send you a fixed price. When you accept the quote, you get a written confirmation.',
     third: 'Third-party services — inspection, maintenance, tyres, wash or similar — are paid directly to the provider you choose. They are not part of the DriveMe fee.',
     detailsHead: 'Your enquiry',
-    rows: { ref:'Reference', when:'When', pickup:'Pickup', dest:'Drop-off', type:'Service', price:'Price', pay:'Payment', offer:'Offer code' },
+    rows: { ref:'Reference', when:'When', pickup:'Pickup', dest:'Drop-off', type:'Service', price:'Price', pay:'Payment', offer:'Offer code', flight:'Flight number' },
     open: 'Open-ended — the driver stays with you',
     hourly: (h) => `By the hour${h ? ` · ${h} h` : ''}`,
     p2p: 'Point to point',
@@ -162,6 +167,9 @@ const PAY_LABEL = {
 export function customerConfirmation(booking, base, lang) {
   const L = COPY[lang] || COPY.fi;
   const ref = booking.id.slice(0, 8).toUpperCase();
+  const withCar = booking.service === 'chauffeur';
+  const next = (withCar && L.nextChauffeur) || L.next;
+  const third = withCar ? null : L.third;
   const type = serviceLabel(booking, lang)
     || (booking.mode === 'hourly' ? L.hourly(booking.duration_hours) : L.p2p);
 
@@ -182,6 +190,7 @@ export function customerConfirmation(booking, base, lang) {
     [L.rows.price, price],
     [L.rows.pay, booking.payment_method ? (PAY_LABEL[lang] || PAY_LABEL.fi)[booking.payment_method] : null],
     [L.rows.offer, offerCodeOf(booking)],
+    [L.rows.flight, flightOf(booking)],
   ].filter((r) => r[1] != null);
 
   const html = `<!doctype html><html lang="${esc(lang === 'en' ? 'en' : 'fi')}"><body style="margin:0;padding:24px;background:#F5F8FC;font-family:Inter,-apple-system,'Segoe UI',sans-serif;color:#0B1524">
@@ -190,8 +199,8 @@ export function customerConfirmation(booking, base, lang) {
       <div style="font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:#697687;font-weight:600">${esc(L.eyebrow)}</div>
       <div style="font-size:22px;font-weight:600;letter-spacing:-.01em;margin-top:6px">${esc(L.title)}</div>
       <p style="font-size:14.5px;line-height:1.6;color:#3A4757;margin:12px 0 0">${esc(L.lede)}</p>
-      <p style="font-size:14.5px;line-height:1.6;color:#3A4757;margin:12px 0 0">${esc(L.next)}</p>
-      <p style="font-size:13.5px;line-height:1.6;color:#697687;margin:12px 0 0">${esc(L.third)}</p>
+      <p style="font-size:14.5px;line-height:1.6;color:#3A4757;margin:12px 0 0">${esc(next)}</p>${third ? `
+      <p style="font-size:13.5px;line-height:1.6;color:#697687;margin:12px 0 0">${esc(third)}</p>` : ''}
     </div>
     <div style="padding:18px 24px 4px;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:#697687;font-weight:600">${esc(L.detailsHead)}</div>
     <table style="width:100%;border-collapse:collapse;font-size:14px">
@@ -206,7 +215,7 @@ export function customerConfirmation(booking, base, lang) {
 </body></html>`;
 
   const text = [
-    L.title, '', L.lede, '', L.next, '', L.third, '', L.detailsHead,
+    L.title, '', L.lede, '', next, '', ...(third ? [third, ''] : []), L.detailsHead,
     ...rows.map(([k, v]) => `${k}: ${v || '—'}`),
     '', L.help, '', L.foot,
   ].join('\n');
@@ -220,7 +229,13 @@ export function customerConfirmation(booking, base, lang) {
    without it. */
 const OFFER_LINE = /^Offer code: ([A-Z0-9-]{1,20})\n?/;
 const offerCodeOf = (booking) => (OFFER_LINE.exec(booking.notes || '') || [])[1] || null;
-const plainNotesOf = (booking) => (booking.notes || '').replace(OFFER_LINE, '').trim() || null;
+/* The flight number is stored the same way, on the line after it. */
+const FLIGHT_LINE = /^Flight number: ([A-Z0-9 ]{1,12})\n?/m;
+const flightOf = (booking) => (booking.service === 'chauffeur' && (FLIGHT_LINE.exec(booking.notes || '') || [])[1]) || null;
+const plainNotesOf = (booking) => {
+  const notes = (booking.notes || '').replace(OFFER_LINE, '');
+  return (booking.service === 'chauffeur' ? notes.replace(FLIGHT_LINE, '') : notes).trim() || null;
+};
 
 /**
  * Alert to the ops inbox for a new booking.
@@ -260,6 +275,9 @@ export function bookingAlert(booking, base) {
     ['Pickup', booking.pickup_location],
     ['Destination', booking.destination],
     ['Passengers', booking.passenger_count ? String(booking.passenger_count) : null],
+    ['Booked as', booking.service === 'chauffeur' ? (booking.hours ? 'Driver for ' + booking.hours + ' h' : 'One ride') : null],
+    ['Luggage', booking.luggage],
+    ['✈ Flight', flightOf(booking)],
     ['Stops', booking.extra_stops],
     // Operationally the first thing to read: a car that is not roadworthy gets
     // a towing partner, not a driver.

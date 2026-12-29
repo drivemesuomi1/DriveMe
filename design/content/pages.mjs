@@ -26,19 +26,26 @@ export const home = {
     h1: 'Kuljettajapalvelu Helsingissä, Espoossa, Vantaalla ja Kauniaisissa',
     h1Accent: 'Kuljettajapalvelu',
     h1Rest: 'Helsingissä, Espoossa, Vantaalla ja Kauniaisissa',
-    lead: 'Ammattikuljettaja ajaa omaa autoasi Helsingissä, Espoossa, Vantaalla ja Kauniaisissa. Tilaa oma kuljettaja tai auton siirto – viemme autosi huoltoon, katsastukseen tai sovittuun osoitteeseen. Saat kiinteän hinnan ennen ajoa.',
+    // Owner's brief, December 2026 (section 4.1): final copy.
+    lead: 'Yksityiskuljettaja ja premium-auto tilauksesta, tai ammattikuljettaja omaan autoosi. Saat kiinteän hinnan ennen matkaa.',
     // Phrases in the lead that link to their service page (first occurrence).
     leadLinks: [
-      { text: 'oma kuljettaja', service: 'personalDriver' },
-      { text: 'auton siirto', service: 'relocation' },
-      { text: 'huoltoon, katsastukseen', service: 'workshopTransfer' },
+      { text: 'Yksityiskuljettaja ja premium-auto', service: 'chauffeur' },
+      { text: 'ammattikuljettaja omaan autoosi', service: 'personalDriver' },
     ],
-    primary: { label: 'Pyydä tarjous', href: '/pyyda-tarjous/?lahde=home_hero' },
+    primary: { label: 'Pyydä kuljettaja', href: '/yksityiskuljettaja/' },
+    transferLink: { label: 'Pyydä tarjous auton siirrosta', href: '/pyyda-tarjous/?lahde=home_hero' },
     secondary: { label: 'Soita meille', href: 'tel:+358503572836' },
     trustLine: 'Palvelemme Helsingissä, Espoossa, Vantaalla ja Kauniaisissa. Pidempi siirto sieltä muualle Suomeen sovitaan erillisellä tarjouksella.',
 
     choicesTitle: 'Näin voimme *auttaa*',
     choices: [
+      {
+        key: 'chauffeur',
+        title: 'Yksityiskuljettaja ja auto',
+        body: 'Ammattikuljettaja ja premium-auto lentokentälle, kokouksiin ja juhliin. Kiinteä tarjous.',
+        href: '/pyyda-tarjous/?palvelu=chauffeur&lahde=home_chauffeur',
+      },
       {
         key: 'relocation',
         title: 'Auton siirto Helsingissä, Espoossa, Vantaalla ja Kauniaisissa',
@@ -51,12 +58,6 @@ export const home = {
         body: 'Matkusta omassa autossasi ammattikuljettajan kanssa.',
         href: '/pyyda-tarjous/?palvelu=personalDriver&lahde=home_driver',
       },
-      {
-        key: 'chauffeur',
-        title: 'Auto kuljettajalla',
-        body: 'Auto ja kuljettaja ryhmällesi, työpäivään tai kaupunkikierrokselle.',
-        href: '/pyyda-tarjous/?palvelu=chauffeur&lahde=home_chauffeur',
-      },
     ],
     businessLine: 'Autoliike, leasing- tai kalustoyhtiö? Hoidamme toimipisteiden väliset siirrot, kotiintoimitukset ja ostoautojen noudot sopimuksella.',
 
@@ -64,7 +65,7 @@ export const home = {
     // homepage FAQ comes from the FAQ page, keeping five questions in all.
     faqExtra: [
       { q: 'Mitä oma kuljettaja maksaa?', a: 'Hinta vahvistetaan ennen ajoa. Pyydä tarjous, niin saat kiinteän hinnan 24 tunnin kuluessa.' },
-      { q: 'Voiko kuljettaja viedä autoni katsastukseen?', a: 'Kyllä. Kuljettajamme vie autosi katsastukseen, huoltoon tai renkaanvaihtoon ja tuo sen takaisin.' },
+      { q: 'Voiko kuljettaja viedä autoni katsastukseen?', a: 'Kyllä. Kuljettajamme vie autosi katsastukseen, huoltoon tai renkaanvaihtoon ja tuo sen takaisin.', links: [{ text: 'katsastukseen, huoltoon tai renkaanvaihtoon', href: '/huoltosiirto/' }] },
     ],
 
     trustTitle: 'Mihin voit *luottaa*',
@@ -217,19 +218,26 @@ export const home = {
     h1: 'Chauffeur services and vehicle transfers',
     h1Accent: 'Chauffeur services',
     h1Rest: 'and vehicle transfers',
-    lead: 'A professional driver for your own car: moved to another address, taken to the service or the inspection, or driving you there. Tell us your plans for a clear quote before booking.',
+    // Owner's brief, December 2026 (section 4.1): final copy.
+    lead: 'A private driver and a premium car to order, or a professional driver for your own car. You get a fixed price before the trip.',
     // Phrases in the lead that link to their service page (first occurrence).
     leadLinks: [
-      { text: 'moved to another address', service: 'relocation' },
-      { text: 'taken to the service or the inspection', service: 'workshopTransfer' },
-      { text: 'driving you there', service: 'personalDriver' },
+      { text: 'private driver and a premium car', service: 'chauffeur' },
+      { text: 'professional driver for your own car', service: 'personalDriver' },
     ],
-    primary: { label: 'Request a quote', href: '/en/request-a-quote/?source=home_hero' },
+    primary: { label: 'Request a driver', href: '/en/chauffeur-service/' },
+    transferLink: { label: 'Request a quote for a car transfer', href: '/en/request-a-quote/?source=home_hero' },
     secondary: { label: 'Call us', href: 'tel:+358503572836' },
     trustLine: 'We serve Helsinki, Espoo, Vantaa and Kauniainen. A longer transfer from there to elsewhere in Finland is agreed on a separate quote.',
 
     choicesTitle: 'How we *can help*',
     choices: [
+      {
+        key: 'chauffeur',
+        title: 'Private driver with a car',
+        body: 'A professional driver and a premium car for the airport, meetings and events. Fixed quote.',
+        href: '/en/request-a-quote/?service=chauffeur&source=home_chauffeur',
+      },
       {
         key: 'relocation',
         title: 'Move my car',
@@ -241,12 +249,6 @@ export const home = {
         title: 'Driver for my car',
         body: 'Travel in your own car with a professional driver.',
         href: '/en/request-a-quote/?service=personalDriver&source=home_driver',
-      },
-      {
-        key: 'chauffeur',
-        title: 'Chauffeur with a vehicle',
-        body: 'A vehicle and driver for your group, business day or sightseeing.',
-        href: '/en/request-a-quote/?service=chauffeur&source=home_chauffeur',
       },
     ],
     businessLine: 'A dealership, a leasing company or a rental fleet? We handle branch transfers, deliveries to customers and purchased-car collections under agreement.',
@@ -404,9 +406,10 @@ export const servicesHub = {
     h1: 'Autonsiirrot ja *huoltosiirrot*',
     lead: 'Kuljettaja ajaa auton sinne, minne sen pitää mennä. Yrityssiirrot hinnoitellaan reitin mukaan, yksittäiset siirrot ja huoltoajot julkaistun hinnaston mukaan.',
     groups: [
+      { title: 'Kuljettajapalvelut', body: 'Yksityiskuljettaja ja auto tilauksesta, tai kuljettaja asiakkaan omaan autoon.', keys: ['chauffeur', 'personalDriver'] },
       { title: 'Autonsiirrot autoalan yrityksille', body: 'Toimipisteiden väliset siirrot, myytyjen autojen kotiintoimitukset ja ostoautojen noudot. Jokaisesta siirrosta jää dokumentoitu luovutus.', keys: ['branchTransfer', 'homeDelivery', 'purchasedCarPickup'] },
       { title: 'Huoltosiirrot ja yksittäiset siirrot', body: 'Auto varattuun huoltoon, katsastukseen, renkaanvaihtoon tai pesuun ja takaisin - tai siirto osoitteesta toiseen.', keys: ['workshopTransfer', 'relocation'] },
-      { title: 'Muut palvelut', body: 'Toistuvat siirrot sovitulla laskutuskäytännöllä, ja kuljettaja asiakkaan omaan autoon silloin kun matkustaja on mukana.', keys: ['business', 'personalDriver'] },
+      { title: 'Muut palvelut', body: 'Toistuvat siirrot sovitulla laskutuskäytännöllä.', keys: ['business'] },
     ],
   },
   en: {
@@ -416,9 +419,10 @@ export const servicesHub = {
     h1: 'Vehicle transfers and *service runs*',
     lead: 'A driver takes the car where it needs to go. Company transfers are priced by route; single moves and service runs follow the published price list.',
     groups: [
+      { title: 'Driver services', body: 'A private driver with a car to order, or a driver for the customer\u2019s own car.', keys: ['chauffeur', 'personalDriver'] },
       { title: 'Transfers for the motor trade', body: 'Branch-to-branch moves, deliveries of sold cars and collections of purchased ones. Every transfer leaves a documented handover.', keys: ['branchTransfer', 'homeDelivery', 'purchasedCarPickup'] },
       { title: 'Service transfers and single moves', body: 'A car to a booked service, inspection, tyre change or wash and back - or a move from one address to another.', keys: ['workshopTransfer', 'relocation'] },
-      { title: 'Other services', body: 'Recurring transfers on an agreed billing arrangement, and a driver in the customer’s own car when a passenger travels.', keys: ['business', 'personalDriver'] },
+      { title: 'Other services', body: 'Recurring transfers on an agreed billing arrangement.', keys: ['business'] },
     ],
   },
 };
@@ -803,7 +807,7 @@ export const faqPage = {
       { q: 'Milloin varaus on sitova?', a: 'Kun olemme vahvistaneet kuljettajan, ajan ja kiinteän hinnan. Lomakkeen lähettäminen luo vasta pyynnön.' },
       { q: 'Voinko matkustaa auton mukana?', a: 'Kyllä. Oma kuljettaja -palvelussa kuljettaja ajaa sinut ja matkaseurueesi omalla autollasi, esimerkiksi tapahtumaan, työpäivän tapaamisiin tai lentoasemalle. Auton siirroissa ja huoltosiirroissa taas kukaan ei matkusta autossa.' },
       { q: 'Miten peruutus toimii?', a: 'Maksuton vähintään 24 tuntia ennen noutoa. Alle 24 tuntia: 50 % DriveMe-palkkiosta. Kuljettajan lähdön jälkeen veloitamme perusmaksun ja toteutuneen ajan ehtojen mukaisesti.' },
-      { q: 'Voinko palkata kuljettajan ajamaan omaa autoani Helsingissä?', a: 'Kyllä. DriveMe tuo ammattikuljettajan, joka ajaa omaa autoasi Helsingissä, Espoossa, Vantaalla ja Kauniaisissa. Kuljettaja voi siirtää auton toiseen osoitteeseen, viedä sen huoltoon tai katsastukseen ja takaisin, tai ajaa sinut ja seurueesi perille omalla autollasi. DriveMe tuo kuljettajan, ei autoa.' },
+      { q: 'Voinko palkata kuljettajan ajamaan omaa autoani Helsingissä?', a: 'Kyllä. DriveMe tuo ammattikuljettajan, joka ajaa omaa autoasi Helsingissä, Espoossa, Vantaalla ja Kauniaisissa. Kuljettaja voi siirtää auton toiseen osoitteeseen, viedä sen huoltoon tai katsastukseen ja takaisin, tai ajaa sinut ja seurueesi perille omalla autollasi. Jos tarvitset myös auton, valitse yksityiskuljettaja ja premium-auto.', links: [{ text: 'yksityiskuljettaja ja premium-auto', href: '/yksityiskuljettaja/' }] },
       { q: 'Paljonko kuljettajapalvelu maksaa?', a: `Auton siirto toiseen osoitteeseen alkaen ${PRODUCTS.oneWay.from} €, huoltosiirto alkaen ${PRODUCTS.serviceRun.from} € ja katsastusajo alkaen ${PRODUCTS.inspection.from} €. Oma kuljettaja ja yritysten siirrot hinnoitellaan tapauskohtaisesti. Hinnat sisältävät arvonlisäveron, ja kiinteä hinta vahvistetaan aina ennen ajoa.` },
       { q: 'Voiko joku viedä autoni katsastukseen puolestani?', a: `Kyllä. Varaat katsastusajan, ja DriveMen kuljettaja noutaa auton, vie sen asemalle ja tuo takaisin. Katsastusajo on alkaen ${PRODUCTS.inspection.from} € ja sisältää ${WAITING.waitReturnIncludedMinutes} minuuttia odotusta; katsastusmaksun maksat suoraan asemalle.` },
       { q: 'Miten varaan kuljettajan?', a: 'Lähetä tarjouspyyntö lomakkeella (noin minuutti) tai soita +358 50 357 2836. Lähetämme kiinteän hinnan 24 tunnin kuluessa. Varaus on vahvistettu, kun hyväksyt tarjouksen ja vahvistamme kuljettajan ja ajan.' },
@@ -816,7 +820,7 @@ export const faqPage = {
     h1: 'Frequently *asked questions*',
     lead: 'If your answer is not here, call or write and we will help.',
     items: [
-      { q: 'Do I need an appointment?', a: 'Yes for inspection, workshop, glass, body shop and recall work. For a wash or tyres, only if the provider does not accept walk-ins; queue time may be charged.' },
+      { q: 'Do I need an appointment?', links: [{ text: 'inspection, workshop, glass, body shop and recall work', href: '/en/service-transfer/' }], a: 'Yes for inspection, workshop, glass, body shop and recall work. For a wash or tyres, only if the provider does not accept walk-ins; queue time may be charged.' },
       { q: 'Who pays the provider?', a: 'The customer pays directly. The DriveMe fee covers only the confirmed DriveMe service.' },
       { q: 'Can the driver approve repairs?', a: 'No. The provider must contact the customer for all approvals.' },
       { q: 'What if the car cannot be driven?', a: 'DriveMe refuses or pauses the job, and the customer arranges towing or legal transport.' },
@@ -829,7 +833,7 @@ export const faqPage = {
       { q: 'When is a booking binding?', a: 'When we have confirmed the driver, the time and the fixed fee. Submitting the form only creates a request.' },
       { q: 'Can I travel with the car?', a: 'Yes. With the personal driver service a driver takes you and your passengers in your own car, for example to an event, business meetings or the airport. On a vehicle transfer or service run, nobody travels in the car.' },
       { q: 'How does cancellation work?', a: 'Free at least 24 hours before pickup. Under 24 hours: 50% of the DriveMe fee. After driver dispatch we charge the base fee and incurred time under the terms.' },
-      { q: 'Can I hire someone to drive my own car in Helsinki?', a: 'Yes. DriveMe provides a professional driver for your own car in Helsinki, Espoo, Vantaa and Kauniainen. The driver can move the car to another address, take it to the service or inspection and back, or drive you and your passengers in your own car. DriveMe brings the driver, never the car.' },
+      { q: 'Can I hire someone to drive my own car in Helsinki?', a: 'Yes. DriveMe provides a professional driver for your own car in Helsinki, Espoo, Vantaa and Kauniainen. The driver can move the car to another address, take it to the service or inspection and back, or drive you and your passengers in your own car. If you need a car too, choose our private driver with a premium car.', links: [{ text: 'private driver with a premium car', href: '/en/chauffeur-service/' }] },
       { q: 'How much does a driver for my car cost?', a: `A car moved to another address is from ${PRODUCTS.oneWay.from} €, a service transfer from ${PRODUCTS.serviceRun.from} € and an inspection run from ${PRODUCTS.inspection.from} €. A personal driver and business transfers are quoted individually. Prices include VAT, and a fixed price is always confirmed before the drive.` },
       { q: 'Can someone take my car to the inspection for me?', a: `Yes. You book the inspection slot, and a DriveMe driver collects the car, takes it to the station and brings it back. An inspection run is from ${PRODUCTS.inspection.from} € and includes ${WAITING.waitReturnIncludedMinutes} minutes of waiting; you pay the inspection fee directly to the station.` },
       { q: 'How do I book a driver?', a: 'Send a quote request through the form (about a minute) or call +358 50 357 2836. We send a fixed price within 24 hours. The booking is confirmed when you accept the quote and we confirm the driver and the time.' },
@@ -992,7 +996,7 @@ export const about = {
     title: 'Meistä: DriveMe on Mansio Group Oy:n palvelu | DriveMe',
     description: 'DriveMe on Mansio Group Oy:n kuljettaja- ja autonsiirtopalvelu pääkaupunkiseudulla. Kuka palvelun tuottaa, mitä teemme ja mitä emme tee.',
     h1: 'DriveMe on *Mansio Group Oy:n* palvelu',
-    lead: 'Olemme suomalainen kuljettajapalvelu pääkaupunkiseudulla. Ajamme asiakkaan omaa autoa, siirrämme autoja sovittuun osoitteeseen ja järjestämme auton kuljettajineen, kun palvelu on avattu.',
+    lead: 'Olemme suomalainen kuljettajapalvelu pääkaupunkiseudulla. Ajamme asiakkaan omaa autoa ja siirrämme autoja sovittuun osoitteeseen. Tarjoamme myös yksityiskuljettajan ja premium-auton tilauksesta.',
     blocks: [
       {
         type: 'prose',
@@ -1031,7 +1035,7 @@ export const about = {
     title: 'About: DriveMe is a service of Mansio Group Oy | DriveMe',
     description: 'DriveMe is the driver and vehicle transfer service of Mansio Group Oy in the Helsinki capital region. Who provides it, what we do and what we do not do.',
     h1: 'DriveMe is a service of *Mansio Group Oy*',
-    lead: 'We are a Finnish driver service in the Helsinki capital region. We drive the customer\u2019s own car, move cars to an agreed address, and provide a car with a driver once that service is open.',
+    lead: 'We are a Finnish driver service in the Helsinki capital region. We drive the customer\u2019s own car and move cars to an agreed address. We also offer a private driver and a premium car to order.',
     blocks: [
       {
         type: 'prose',

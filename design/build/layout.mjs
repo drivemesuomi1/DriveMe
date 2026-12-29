@@ -33,6 +33,7 @@ const OG_LOCALE = { fi: 'fi_FI', en: 'en_FI', sv: 'sv_FI' };
  * @param {Array}  [o.schema]  extra JSON-LD nodes
  * @param {string} [o.navKey]  which nav item to mark current
  * @param {string} [o.headExtra]
+ * @param {{href:string,label:string}} [o.floatCta]  replaces the floating quote button
  * @param {string} [o.bodyEnd] scripts appended before </body>
  */
 export function page(o) {
@@ -89,7 +90,7 @@ ${canonical ? `<meta property="og:url" content="${esc(canonical)}">` : ''}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,400&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/site.css?v=6">
+<link rel="stylesheet" href="/assets/site.css?v=7">
 ${o.noindex ? '<meta name="robots" content="noindex,follow">\n' : ''}${o.headExtra || ''}
 <script type="application/ld+json">
 ${JSON.stringify(schema.length === 1 ? schema[0] : schema, null, 0)}
@@ -104,7 +105,7 @@ ${o.body}
 ${footer(o.locale)}
 ${/* Not on the request page itself: there the floating CTA points at the page
       the visitor is already reading, competing with the form's own submit. */
-  o.id === 'booking' ? '' : `<a class="btn btn-accent float-cta" id="float-cta" href="${t.bookHref}">${esc(t.requestPrice)} <span class="arrow" aria-hidden="true">→</span></a>`}
+  o.id === 'booking' ? '' : `<a class="btn btn-accent float-cta" id="float-cta" href="${o.floatCta ? o.floatCta.href : t.bookHref}">${esc(o.floatCta ? o.floatCta.label : t.requestPrice)} <span class="arrow" aria-hidden="true">→</span></a>`}
 <script src="/assets/site.js?v=5" defer></script>
 <!-- Speculation Rules: prefetch a same-site page when the visitor starts to
      reach for its link (moderate = hover or pointer-down), so the next page
@@ -284,8 +285,12 @@ function servicesMenu(locale, navItem) {
      the business transfers for the visitor who came for one of those. A gated
      service is never listed. */
   const sold = (type) => servicesOfType(type).filter((k) => !isServiceGated(k));
-  const keys = ['relocation'].concat(
-    sold('passenger'),
+  // The private driver with a car leads (owner's brief, December 2026), in the
+  // languages that have a page for it.
+  const has = (k) => Boolean(byKey[k][locale]);
+  const keys = ['chauffeur'].filter((k) => has(k) && !isServiceGated(k)).concat(
+    ['relocation'],
+    sold('passenger').filter((k) => k !== 'chauffeur'),
     sold('appointment_run'),
     sold('general_move').filter((k) => k !== 'relocation'),
   );
@@ -404,10 +409,10 @@ export function organizationSchema() {
     email: brand.email,
     image: `${ORIGIN}/assets/icons-v2/social-1200x630.png`,
     logo: `${ORIGIN}/assets/icons-v2/icon-512.png`,
-    // Both halves of what is sold: the car driven without the customer, and
-    // the customer driven in their own car. The old line said nobody travels
+    // Everything that is sold: the car driven without the customer, the
+    // customer driven in their own car, and a driver with a car. The old line said nobody travels
     // in the car, which contradicted the personal-driver page.
-    description: 'DriveMe tuo ammattikuljettajan asiakkaan omalle autolle pääkaupunkiseudulla: auton siirto toiseen osoitteeseen, vienti katsastukseen, huoltoon, renkaanvaihtoon tai pesuun ja takaisin, sekä oma kuljettaja, joka ajaa asiakasta tämän omalla autolla. DriveMe tuo kuljettajan, ei autoa.',
+    description: 'DriveMe tuo ammattikuljettajan asiakkaan omalle autolle pääkaupunkiseudulla: auton siirto toiseen osoitteeseen, vienti katsastukseen, huoltoon, renkaanvaihtoon tai pesuun ja takaisin, sekä oma kuljettaja, joka ajaa asiakasta tämän omalla autolla. Lisäksi yksityiskuljettaja ja premium-auto tilauksesta.',
     priceRange: '€€',
     ...(brand.businessId ? { taxID: brand.businessId } : {}),
     // The profiles are the same organisation, not three namesakes.
@@ -437,7 +442,7 @@ export function organizationSchema() {
     hasOfferCatalog: {
       '@type': 'OfferCatalog',
       name: 'DriveMe',
-      itemListElement: services
+      itemListElement: [byKey.chauffeur, ...services]
         .filter((s) => !isServiceGated(s.key) && s.key !== 'business')
         .map((s) => {
           const product = PRODUCTS[SERVICE_PRODUCTS[s.key]?.default];

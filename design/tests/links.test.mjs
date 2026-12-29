@@ -30,9 +30,12 @@ test('every main page links to the core services from its own content', async ()
 
 test('the homepage lead links its service keywords in every language', async () => {
   for (const locale of LOCALES) {
-    assert.ok((home[locale].leadLinks || []).length >= 3, `${locale} homepage lead has no service links`);
+    // Finnish and English lead with the two driver services since the owner's
+    // brief of December 2026; the transfers are linked further down the page.
+    const keys = locale === 'sv' ? CORE : ['chauffeur', 'personalDriver'];
+    assert.ok((home[locale].leadLinks || []).length >= keys.length, `${locale} homepage lead has no service links`);
     const html = await readFile(join(ROOT, fileFor(url('home', locale))), 'utf8');
     const lead = /<p class="lead">([\s\S]*?)<\/p>/.exec(html)[1];
-    for (const key of CORE) assert.ok(lead.includes(`href="${serviceUrl(key, locale)}"`), `${locale} lead misses ${key}`);
+    for (const key of keys) assert.ok(lead.includes(`href="${serviceUrl(key, locale)}"`), `${locale} lead misses ${key}`);
   }
 });

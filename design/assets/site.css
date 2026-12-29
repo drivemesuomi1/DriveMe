@@ -1448,3 +1448,11 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
   .svc-mosaic-foot a{margin-left:0}
 }
 @media (prefers-reduced-motion:reduce){.svc-tile img{transition:none}}
+
+/* Homepage hero: the kept way into a car-transfer quote, under the buttons. */
+.hero-alt{margin-top:var(--s-4);font-size:var(--t-small)}
+.hero-alt a,.need-car a{color:#fff;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+/* A button that closes a text section (private driver page). */
+.sec-cta{margin-top:var(--s-4)}
+/* Five uses: three and two on a desktop rather than four and one. */
+.uses-list{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}

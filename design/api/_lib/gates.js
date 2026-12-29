@@ -40,8 +40,18 @@ export const launchGates = {
   // capacity, driver availability, the operating permissions that apply,
   // service-specific insurance, payment handling and passenger terms
   // (developer brief, 28 October 2026, page 4).
+  //
+  // Built and testable since the owner's brief of December 2026, so it is
+  // `live` in the code - but NOT cleared for the public. While `confirmed` is
+  // false, /turvallisuus/ keeps saying "awaiting confirmation", and
+  // build/build.mjs refuses a production build, so merging this by mistake
+  // cannot publish it. Set `confirmed: true` only when the owner has said yes
+  // to every point in section 6 of that brief: insurance for paid passenger
+  // trips, the car under the taxi licence, passenger terms, the safety page
+  // text, and the preview itself.
   chauffeurSupply: {
-    live: false,
+    live: true,
+    confirmed: false,
     evidence: 'Owner sign-off on vehicle or partner supply, capacity, driver availability, operating permissions, insurance, payment handling and passenger-service terms',
   },
   // Gate D — Finnish counsel review of the consumer terms.
@@ -68,6 +78,10 @@ export const SERVICE_GATES = {
   safeRideHome: 'passengerTransport',
   airport: 'passengerTransport',
 };
+
+/** Gates that are built and open in the code but still wait for the owner. */
+export const awaitingOwner = () => Object.entries(launchGates)
+  .filter(([, g]) => g.live && g.confirmed === false).map(([k]) => k);
 
 /** True when this service must not be sold yet. */
 export function isServiceGated(serviceKey) {

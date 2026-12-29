@@ -110,6 +110,26 @@ function parseServiceTime(raw) {
   return Number.isNaN(result.getTime()) ? null : result;
 }
 
+/**
+ * Insert a row, trying again when the database could not be REACHED ("fetch
+ * failed": a dropped connection, a DNS hiccup). An answer from the database,
+ * even a refusal, is final and is returned at once. The row carries its own
+ * id, so if an earlier try did arrive, the repeat is refused as a duplicate
+ * (23505) and that means it is saved.
+ */
+const UNREACHABLE = /fetch failed|network|ECONN|ENOTFOUND|EAI_AGAIN|socket|timed? ?out/i;
+async function insertBooking(client, row) {
+  let error = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (attempt) await new Promise((r) => setTimeout(r, 250 * attempt));
+    ({ error } = await client.from('bookings').insert(row));
+    if (!error) return null;
+    if (attempt && error.code === '23505') return null;
+    if (error.code || !UNREACHABLE.test(error.message || '')) return error;
+  }
+  return error;
+}
+
 const enumOf = (set, raw, max = 40) => {
   const v = optionalString(raw, max);
   return v !== undefined && set.has(v) ? v : undefined;
@@ -295,8 +315,16 @@ export default async function handler(req, res) {
     // emails.js lifts it back out onto its own line in the alert.
     const offerCode = (optionalString(body.offer_code, 20) || '')
       .toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 20) || null;
+    // A flight number travels the same way, on a line of its own.
+    const flight = isJourney
+      ? (optionalString(body.flight_number, 20) || '').toUpperCase().replace(/[^A-Z0-9 ]/g, '').trim().slice(0, 12) || null
+      : null;
     const ownNotes = optionalString(body.notes, 2000);
-    const notes = offerCode ? [`Offer code: ${offerCode}`, ownNotes].filter(Boolean).join('\n') : ownNotes;
+    const notes = [
+      offerCode && `Offer code: ${offerCode}`,
+      flight && `Flight number: ${flight}`,
+      ownNotes,
+    ].filter(Boolean).join('\n') || undefined;
     // Whether the car can be driven at all. Only a transfer is asked, so only
     // a transfer answers; false is a real answer, not a missing one.
     const roadworthy = typeof body.roadworthy === 'boolean' ? body.roadworthy : null;
@@ -444,7 +472,7 @@ export default async function handler(req, res) {
     console.error('bookings: ' + failure);
   } else {
     const client = getClient();
-    let { error } = await client.from('bookings').insert(row);
+    let error = await insertBooking(client, row);
 
     // If a later migration has not been applied yet, PostgREST rejects the
     // whole insert for the unknown column — so drop the columns it may not
@@ -458,7 +486,7 @@ export default async function handler(req, res) {
       // `mode` gained two values in 0007; fall back to the closest legacy one.
       if (legacy.mode === 'vehicle_concierge') legacy.mode = 'point_to_point';
       if (legacy.mode === 'personal_driver') legacy.mode = 'hourly';
-      ({ error } = await client.from('bookings').insert(legacy));
+      error = await insertBooking(client, legacy);
     }
 
     if (error) {

@@ -921,7 +921,7 @@
   const SERVICE_NAME = {
     inspection: 'Inspection run', workshop: 'Workshop run', tyre: 'Tyre service',
     wash: 'Wash / detailing', glass: 'Glass / body / recall', pickupReturn: 'Pickup and return',
-    relocation: 'Relocation', dealer: 'Dealer / lease handover', personalDriver: 'Personal driver',
+    relocation: 'Relocation', dealer: 'Dealer / lease handover', personalDriver: 'Personal driver', chauffeur: 'Private driver with a car',
     safeRideHome: 'Safe ride home', airport: 'Airport driver', business: 'Corporate',
   };
   const SHAPE_NAME = { oneWay: 'one way', pickupReturn: 'pickup + return', waitReturn: 'wait + return' };
@@ -960,7 +960,11 @@
       ['Review', b.manual_review ? '<b style="color:#8C2F2F">' + esc(b.review_reason || 'Flagged for manual review') + '</b>' : ''],
       ['Service', esc(serviceLabel(b))],
       ['Request type', b.service_type === 'general_move' ? 'Drive my car to another address'
-        : b.service_type === 'appointment_run' ? 'Take my car to a service' : ''],
+        : b.service_type === 'appointment_run' ? 'Take my car to a service'
+        : b.service === 'chauffeur' ? 'Private driver with a car' : ''],
+      ['Booked as', b.service === 'chauffeur' ? (b.hours ? 'Driver for ' + b.hours + ' h' : 'One ride') : ''],
+      ['Passengers', b.passenger_count ? String(b.passenger_count) : ''],
+      ['Luggage', b.luggage ? esc(b.luggage) : ''],
       ['Customer', esc(b.customer_name || '-')],
       ['Phone', b.customer_phone ? '<a href="tel:' + esc(b.customer_phone) + '">' + esc(b.customer_phone) + '</a>' : '-'],
       ['Email', esc(b.customer_email || '-')],

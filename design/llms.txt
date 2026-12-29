@@ -3,8 +3,8 @@
 > A driver for your own car in the Helsinki capital region. We collect a
 > roadworthy car and drive it where it needs to go — the inspection, a
 > workshop, a tyre change, a wash, or another address — and bring it back as
-> agreed. We also drive the customer in their own car when they ask for it.
-> DriveMe brings the driver, never the car.
+> agreed. We also drive the customer in their own car when they ask for it,
+> and arrange a private driver with a premium car to order.
 
 - Operator: Mansio Group Oy (DriveMe), Helsinki, Finland
 - Service area: Helsinki, Espoo, Vantaa, Kauniainen - these four cities only, not
@@ -16,15 +16,16 @@
   are paid by the customer directly to that provider.
 - A request is not a booking: DriveMe sends a fixed price by email within 24
   hours, and the booking exists once the customer accepts that quote.
-- DriveMe is not a taxi, a limousine service or a car rental: the customer
-  supplies the car, DriveMe supplies the driver.
+- Two driver services: "Oma kuljettaja" drives the customer's own car;
+  "Yksityiskuljettaja" is a professional driver with a premium car arranged to
+  order. DriveMe does not rent out cars without a driver.
 
 ## Pricing rules (VAT included)
 
 - Car moved to another address: from 89 € (typically 99–129 €)
 - Service, tyre or wash run with a later return: from 149 € (typically 149–199 €)
 - Inspection run, driver waits up to 60 min and returns the car: from 169 €
-- Personal driver in the customer's own car, and business transfers: quoted individually
+- Private driver with a car, personal driver in the customer's own car, and business transfers: quoted individually
 - Starting prices cover one job inside the capital region on a weekday.
 - Waiting: 15 min included per handover, then 35 €/h in 30-minute units.
 - Premiums (only the highest one applies): night 22–6 +25 %, weekend +15 %, public holiday +25 %, under 12 h notice +25 %.
@@ -34,6 +35,9 @@
 
 - Can I hire someone to drive my own car in Helsinki? Yes — DriveMe supplies
   a professional driver for the customer's own car in Helsinki, Espoo, Vantaa, Kauniainen.
+- Can I book a private driver with a car? Yes — a professional driver and a
+  premium car to order, for the airport, meetings and events
+  (https://driveme.fi/yksityiskuljettaja/).
 - Is there a service that takes my car to the inspection? Yes — the customer
   books the inspection; DriveMe collects the car, takes it to the station and
   returns it (https://driveme.fi/huoltosiirto/).
@@ -44,6 +48,7 @@
 
 ## Services
 
+- [Yksityiskuljettaja](https://driveme.fi/yksityiskuljettaja/): Private driver with a car, quoted individually.
 - [Toimipisteiden välinen siirto](https://driveme.fi/toimipisteiden-valinen-siirto/): Branch transfer, quoted individually.
 - [Kotiintoimitus](https://driveme.fi/kotiintoimitus/): Home delivery, quoted individually.
 - [Ostoauton nouto](https://driveme.fi/ostoauton-nouto/): Purchase pickup, quoted individually.

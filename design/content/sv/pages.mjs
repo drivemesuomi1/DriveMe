@@ -49,12 +49,6 @@ export const home = {
       body: 'Res i din egen bil med en professionell förare.',
       href: '/sv/begar-offert/?tjanst=personalDriver&kalla=home_driver',
     },
-    {
-      key: 'chauffeur',
-      title: 'Bil med chaufför',
-      body: 'Bil och förare för din grupp, arbetsdag eller stadsrundtur.',
-      href: '/sv/begar-offert/?tjanst=chauffeur&kalla=home_chauffeur',
-    },
   ],
   businessLine: 'Bilhandel, leasing- eller vagnparksbolag? Vi sköter flyttar mellan verksamhetsställen, hemleveranser och hämtning av inköpta bilar enligt avtal.',
 
@@ -399,7 +393,7 @@ export const faqPage = {
     { q: 'När är bokningen bindande?', a: 'När vi har bekräftat förare, tid och fast pris. Att skicka formuläret skapar bara en förfrågan.' },
     { q: 'Kan jag åka med i bilen?', a: 'Ja. I tjänsten Personlig förare kör föraren dig och ditt sällskap i din egen bil, till exempel till ett evenemang, arbetsmöten eller flygplatsen. Vid en bilflytt eller serviceflytt åker däremot ingen med.' },
     { q: 'Hur fungerar avbokning?', a: 'Avgiftsfritt minst 24 timmar före upphämtningen. Under 24 timmar: 50 % av DriveMe-arvodet. Efter att föraren åkt debiterar vi grundavgiften och den tid som gått åt enligt villkoren.' },
-    { q: 'Kan jag anlita någon som kör min egen bil i Helsingfors?', a: 'Ja. DriveMe ordnar en yrkesförare för din egen bil i Helsingfors, Esbo, Vanda och Grankulla. Föraren kan flytta bilen till en annan adress, köra den till service eller besiktning och tillbaka, eller köra dig och ditt sällskap i din egen bil. DriveMe står för föraren, aldrig för bilen.' },
+    { q: 'Kan jag anlita någon som kör min egen bil i Helsingfors?', a: 'Ja. DriveMe ordnar en yrkesförare för din egen bil i Helsingfors, Esbo, Vanda och Grankulla. Föraren kan flytta bilen till en annan adress, köra den till service eller besiktning och tillbaka, eller köra dig och ditt sällskap i din egen bil.' },
     { q: 'Vad kostar en förare till min bil?', a: `En bilflytt till en annan adress kostar från ${PRODUCTS.oneWay.from} €, en serviceflytt från ${PRODUCTS.serviceRun.from} € och en besiktningskörning från ${PRODUCTS.inspection.from} €. Personlig förare och företagsflyttar prissätts individuellt. Priserna inkluderar moms, och ett fast pris bekräftas alltid före körningen.` },
   ],
 };

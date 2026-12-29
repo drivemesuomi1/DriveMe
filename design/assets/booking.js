@@ -96,27 +96,33 @@
 
     show($('journey-fields'), journey);
     show($('chauffeur-fields'), chauffeur);
+    // One ride needs no hours; a driver by the hour may have no fixed end.
+    var byHour = chauffeur && val('trip_type') === 'hours';
+    show($('hours-field'), byHour);
+    // Our car: nothing about a registration, a gearbox or its condition.
+    show($('vehicle-field'), !chauffeur);
     show($('move-fields'), move);
     show($('appointment-fields'), appointment);
     show($('business-fields'), companyWanted());
 
     $('pickup_location').required = routed;
-    $('destination').required = routed;
+    $('destination').required = routed && !byHour;
     $('date').required = routed;
-    // The car is the job in every one of these services, including a journey:
-    // the driver drives that car, so its transmission decides who is sent.
-    $('vehicle_details').required = routed;
+    // The customer's car is the job in every service but the one where the
+    // car comes with the driver: its transmission decides who is sent.
+    $('vehicle_details').required = routed && !chauffeur;
     $('passengers').required = journey;
-    $('passengers_chauffeur').required = chauffeur;
-    $('hours').required = chauffeur;
+    // Absent on the Swedish form, where the service is not offered.
+    if ($('passengers_chauffeur')) $('passengers_chauffeur').required = chauffeur;
+    if ($('hours')) $('hours').required = byHour;
 
     // A journey ends somewhere rather than delivering a car to an address.
     var destLabel = form.querySelector('label[for="destination"]');
     if (destLabel) {
-      destLabel.firstChild.nodeValue = journey ? C.destinationJourney : C.destination;
+      destLabel.firstChild.nodeValue = journey || chauffeur ? C.destinationJourney : C.destination;
     }
     var legend = form.querySelector('#step-2-legend');
-    if (legend) legend.lastChild.nodeValue = journey ? C.step2Journey : C.step2;
+    if (legend) legend.lastChild.nodeValue = journey || chauffeur ? C.step2Journey : C.step2;
 
     syncRequiredMarks();
     // Re-check what is on screen now: a field that has just been hidden must
@@ -276,7 +282,7 @@
       destination: val('destination') || null,
       // A naive local datetime; the server reads it as Helsinki wall-clock.
       scheduled_for: date ? date + 'T' + (time || '09:00') : null,
-      vehicle_details: val('vehicle_details') || null,
+      vehicle_details: chauffeur ? null : (val('vehicle_details') || null),
       vehicle_plate: move ? (val('vehicle_plate') || null) : null,
       // Only a move asks, so only a move can answer. Unchecked is a real
       // answer - it is how ops knows to offer a towing partner instead of a
@@ -291,10 +297,11 @@
       // A move carries nobody; a journey carries the people who asked for it.
       passenger_count: journey ? (parseInt(val('passengers'), 10) || 1)
         : chauffeur ? (parseInt(val('passengers_chauffeur'), 10) || 1) : 0,
-      extra_stops: journey ? (val('extra_stops') || null)
-        : chauffeur ? (val('chauffeur_stops') || null) : null,
-      // Our vehicle, so the hours and the luggage size the job.
-      hours: chauffeur ? (parseFloat(val('hours')) || null) : null,
+      extra_stops: journey ? (val('extra_stops') || null) : null,
+      // Our vehicle, so the hours and the luggage size the job. No hours
+      // means one ride.
+      hours: chauffeur && val('trip_type') === 'hours' ? (parseFloat(val('hours')) || null) : null,
+      flight_number: chauffeur ? (val('flight_number') || null) : null,
       luggage: chauffeur ? (val('luggage') || null) : null,
       customer_name: val('customer_name'),
       customer_phone: val('customer_phone'),
@@ -379,6 +386,7 @@
 
   /* ------------------------------------------------------------ wiring */
   serviceSel.addEventListener('change', function () { leaveGated(); syncService(); });
+  if ($('trip_type')) $('trip_type').addEventListener('change', syncService);
   var companyField = $('company_name');
   if (companyField) {
     companyField.addEventListener('input', function () { show($('business-fields'), companyWanted()); });

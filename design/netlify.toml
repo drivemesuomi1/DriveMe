@@ -476,6 +476,27 @@
   status = 301
   force = true
 
+# The draft chauffeur pages (never indexed) became the private driver pages.
+# There is no Swedish text for the service, so its draft goes to the Swedish
+# homepage rather than to a missing page.
+[[redirects]]
+  from = "/auto-kuljettajalla/"
+  to = "/yksityiskuljettaja/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/en/chauffeur-helsinki/"
+  to = "/en/chauffeur-service/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/sv/bil-med-chauffor/"
+  to = "/sv/"
+  status = 301
+  force = true
+
 # Blog deep links (/blogi/?post=<slug>) are NOT redirected here. `npm run
 # build` writes _redirects with one 301 per synced article instead, and
 # Netlify applies _redirects before this file. A blanket ?post= rule would

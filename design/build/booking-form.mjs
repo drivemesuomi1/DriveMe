@@ -29,6 +29,7 @@
 import { services, byKey } from '../content/services.mjs';
 import { brand, ui } from '../content/site.mjs';
 import { SERVICE_ALIASES, SERVICE_PRODUCTS } from '../api/_lib/pricing.js';
+import { isServiceGated } from '../api/_lib/gates.js';
 import { esc } from './layout.mjs';
 import { url } from './routes.mjs';
 import { isGated } from './blocks.mjs';
@@ -48,6 +49,7 @@ const COPY = {
       purchasedCarPickup: 'Ostoauton nouto',
       workshopTransfer: 'Huoltosiirto (huolto, katsastus, renkaat, pesu)',
       relocation: 'Auton siirtopalvelu (yksittäinen siirto)',
+      chauffeur: 'Yksityiskuljettaja ja auto',
       personalDriver: 'Oma kuljettaja',
       business: 'Yrityksille (sopimus tai useita siirtoja)',
       other: 'Muu palvelu',
@@ -66,8 +68,13 @@ const COPY = {
     vehicle: 'Ajoneuvon tiedot',
     vehicleHelp: 'Merkki, malli, vuosimalli ja vaihteisto samaan kenttään. Esimerkiksi "Ford Focus 2018, manuaali".',
 
+    tripType: 'Yksi matka vai kuljettaja tunneiksi?',
+    tripRide: 'Yksi matka',
+    tripHours: 'Kuljettaja tunneiksi',
     hours: 'Kuinka monta tuntia?',
     hoursHelp: 'Arvio riittää. Tarkennamme tuntimäärän tarjouksessa.',
+    flight: 'Lennon numero',
+    flightHelp: 'Vapaaehtoinen. Esimerkiksi "AY1331". Sovimme noudon lennon mukaan.',
     luggage: 'Matkatavarat',
     luggageHelp: 'Esimerkiksi "4 matkalaukkua ja käsimatkatavarat".',
     passengers: 'Matkustajien määrä',
@@ -152,6 +159,7 @@ const COPY = {
       purchasedCarPickup: 'Purchased vehicle collection',
       workshopTransfer: 'Service transfer (workshop, inspection, tyres, wash)',
       relocation: 'Vehicle relocation (a single transfer)',
+      chauffeur: 'Private driver with a car',
       personalDriver: 'Personal driver',
       business: 'For companies (agreement or several transfers)',
       other: 'Something else',
@@ -170,8 +178,13 @@ const COPY = {
     vehicle: 'Vehicle details',
     vehicleHelp: 'Make, model, year and transmission in one field. For example "Ford Focus 2018, manual".',
 
+    tripType: 'One ride or a driver by the hour?',
+    tripRide: 'One ride',
+    tripHours: 'A driver for a number of hours',
     hours: 'How many hours?',
     hoursHelp: 'An estimate is enough. We confirm the hours in the quote.',
+    flight: 'Flight number',
+    flightHelp: 'Optional. For example "AY1331". We plan the pickup around it.',
     luggage: 'Luggage',
     luggageHelp: 'For example "4 suitcases and hand luggage".',
     passengers: 'Number of passengers',
@@ -290,7 +303,9 @@ export function bookingForm(locale) {
   /* Every service that is sold, in catalogue order, plus "Muu palvelu" for an
      enquiry that fits none of them. A gated service is never offered here -
      the API refuses it too - so the list cannot promise what we cannot do. */
-  const keys = services.filter((s) => !isGated(s)).map((s) => s.key);
+  // The private driver with a car leads the list, in the languages that have it.
+  const withCar = Boolean(byKey.chauffeur[locale]) && !isServiceGated('chauffeur');
+  const keys = (withCar ? ['chauffeur'] : []).concat(services.filter((s) => !isGated(s)).map((s) => s.key));
   const label = (k) => c.serviceNames[k] || byKey[k][locale].nav;
   const options = [{ v: '', l: c.servicePlaceholder }]
     .concat(keys.map((k) => ({ v: k, l: label(k) })))
@@ -301,7 +316,7 @@ export function bookingForm(locale) {
     /* What each service is, so the page can ask the two or three extra
        questions that service needs: a journey asks about passengers, a move
        about the car itself, a service transfer about the appointment. */
-    services: Object.fromEntries(services.map((s) => [s.key, {
+    services: Object.fromEntries((withCar ? [byKey.chauffeur] : []).concat(services).map((s) => [s.key, {
       gated: isGated(s),
       type: SERVICE_PRODUCTS[s.key].type,
     }])),
@@ -317,7 +332,7 @@ export function bookingForm(locale) {
       step2: c.step2, step2Journey: c.step2Journey,
       // Which of the two passenger services this is: the customer's own car,
       // or ours with a driver.
-      chauffeurKeys: services.filter((s) => SERVICE_PRODUCTS[s.key].default === 'chauffeur').map((s) => s.key),
+      chauffeurKeys: withCar ? ['chauffeur'] : [],
       destination: c.destination, destinationJourney: c.destinationJourney,
     },
     endpoint: '/api/bookings',
@@ -329,17 +344,25 @@ export function bookingForm(locale) {
               ${field('extra_stops', c.stops, text('extra_stops', { help: true }), c.stopsHelp)}
             </div>`;
 
-  /* The chauffeur path: our vehicle, so the questions are the ones that size
-     the job - how many are travelling, how much they are carrying and for how
-     long (brief, 28 October 2026, page 5). */
+  /* The private driver with a car: nothing about a registration or a car's
+     condition, only what sizes the job - one ride or hours, how many travel,
+     what they carry, and the flight to plan the pickup around (owner's brief,
+     December 2026, section 5). Eight passengers is what the API and the
+     database accept for any journey. */
   const chauffeur = `
             <div class="grid-2">
-              ${field('passengers_chauffeur', c.passengers, text('passengers_chauffeur', { type: 'number', min: 1, max: 16, value: '1', help: true }), c.passengersHelp)}
-              ${field('hours', c.hours, text('hours', { type: 'number', min: 1, max: 24, help: true }), c.hoursHelp)}
+              ${field('trip_type', c.tripType, select('trip_type', [
+    { v: 'ride', l: c.tripRide, selected: true },
+    { v: 'hours', l: c.tripHours },
+  ]))}
+              <div id="hours-field" hidden>${field('hours', c.hours, text('hours', { type: 'number', min: 1, max: 24, help: true }), c.hoursHelp)}</div>
             </div>
             <div class="grid-2">
+              ${field('passengers_chauffeur', c.passengers, text('passengers_chauffeur', { type: 'number', min: 1, max: 8, value: '1', help: true }), c.passengersHelp)}
               ${field('luggage', c.luggage, text('luggage', { help: true, maxlength: 120 }), c.luggageHelp)}
-              ${field('chauffeur_stops', c.stops, text('chauffeur_stops', { help: true }), c.stopsHelp)}
+            </div>
+            <div class="grid-2">
+              ${field('flight_number', c.flight, text('flight_number', { help: true, autocapitalize: 'characters', maxlength: 12 }), c.flightHelp)}
             </div>`;
 
   const move = `
@@ -398,13 +421,13 @@ export function bookingForm(locale) {
               ${field('date', c.date, text('date', { type: 'date', required: true }))}
               ${field('time', c.time, text('time', { type: 'time', help: true }), c.timeHelp)}
             </div>
-            ${field('vehicle_details', c.vehicle, text('vehicle_details', { required: true, help: true, maxlength: 120 }), c.vehicleHelp)}
+            <div id="vehicle-field">${field('vehicle_details', c.vehicle, text('vehicle_details', { required: true, help: true, maxlength: 120 }), c.vehicleHelp)}</div>
 
             <!-- One service's questions at a time: booking.js shows the group
                  that belongs to the chosen service and hides the rest, so
                  nobody is asked about passengers and a registration both. -->
             <div id="journey-fields" hidden>${journey}</div>
-            <div id="chauffeur-fields" hidden>${chauffeur}</div>
+            ${withCar ? `<div id="chauffeur-fields" hidden>${chauffeur}</div>` : ''}
             <div id="move-fields" hidden>${move}</div>
             <div id="appointment-fields" hidden>${appointment}</div>`)}
 
@@ -476,7 +499,7 @@ export function bookingForm(locale) {
 }
 
 export function bookingScript() {
-  return '<script src="/assets/booking.js?v=5" defer></script>';
+  return '<script src="/assets/booking.js?v=6" defer></script>';
 }
 
 export { COPY as bookingCopy };

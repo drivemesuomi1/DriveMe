@@ -19,6 +19,8 @@ import { fileURLToPath } from 'node:url';
 
 import { ORIGIN, LOCALES, brand, ui, words, nav, menuGroups, howItWorks, trustStrip } from '../content/site.mjs';
 import { services, byKey } from '../content/services.mjs';
+import { chauffeur } from '../content/chauffeur.mjs';
+import { isServiceGated, awaitingOwner } from '../api/_lib/gates.js';
 import { SERVICE_PRODUCTS, PRODUCTS, servicesOfType, WAITING, PREMIUMS, CANCELLATION } from '../api/_lib/pricing.js';
 import { home, servicesHub, pricing, howPage, safety, faqPage, terms, contact, booking, blog, about } from '../content/pages.mjs';
 import { offer, OFFER, offerExpired } from '../content/offer.mjs';
@@ -29,7 +31,7 @@ import {
   crumbs, serviceCards, stepsList, factCard, callout, faqList, tickList, fancy, plain, trustIcon,
   serviceHeroImages,
   fromPrice, priceValue, typicalRange, isGated, gateNoticeBlock, eligibilityBlock, refusalBlock, trustBar,
-  coverageBlock, companyBlock, relatedLinks, ctaBand, renderBlock, statusRail, disclaimerBlock,
+  coverageBlock, companyBlock, relatedLinks, linkify, ctaBand, renderBlock, statusRail, disclaimerBlock,
 } from './blocks.mjs';
 import { serviceUrl as _serviceUrl } from './routes.mjs';
 import { bookingForm, bookingScript } from './booking-form.mjs';
@@ -130,6 +132,7 @@ function renderHome(locale) {
         <a class="btn btn-light" href="${c.primary.href}">${esc(c.primary.label)} <span class="arrow" aria-hidden="true">→</span></a>
         <a class="btn btn-outline-light" href="${c.secondary.href}">${esc(c.secondary.label)}</a>
       </div>
+      ${c.transferLink ? `<p class="hero-alt"><a href="${c.transferLink.href}">${esc(c.transferLink.label)} →</a></p>` : ''}
       <p class="hero-trust">${esc(c.trustLine)}</p>
     </div>
     ${quickStart(locale)}
@@ -438,6 +441,8 @@ function renderService(service, locale) {
     : `<a class="btn btn-primary" href="${bookHref}">${esc(t.requestPrice)}</a>`}
       <a class="btn btn-ghost" href="tel:${brand.phoneHref}">${esc(t.callUs)} ${esc(brand.phone)}</a>
     </div>
+    ${service.key === 'personalDriver' && chauffeur[locale] && !isServiceGated('chauffeur')
+    ? `<p class="page-head-note need-car">${linkify(chauffeur[locale].needCar.text, chauffeur[locale].needCar.links)}</p>` : ''}
     <div class="meta-row">
       <span><b>${esc(t.price)}:</b> ${esc(fromPrice(service.key, locale))}</span>
       ${gated ? '' : `<span><b>${esc(t.passengers)}:</b> ${esc(withPassengers ? t.withPassengers : t.noPassengerShort)}</span>`}
@@ -969,11 +974,79 @@ ${ctaBand(locale)}`;
   });
 }
 
+/* ================================================ private driver + car */
+/**
+ * /yksityiskuljettaja/ and /en/chauffeur-service/. Same shell, buttons and
+ * blocks as the own-car page, in the order and words of the owner's brief
+ * (content/chauffeur.mjs). No photograph: none of a car or driver may appear
+ * here until the owner sends one. No transfer copy, no price, no "handover".
+ */
+function renderChauffeur(locale) {
+  const c = chauffeur[locale];
+  const t = ui[locale];
+  const path = serviceUrl('chauffeur', locale);
+  const bookHref = `${t.bookHref}?${words[locale].params.service}=chauffeur`;
+  const telHref = `tel:${brand.phoneHref}`;
+  const section = (title, inner) => `<div>
+      <div class="sec-head"><h2>${esc(title)}</h2></div>
+      ${inner}
+    </div>`;
+  const para = (text) => `<p class="prose">${esc(text)}</p>`;
+
+  const body = `
+<section class="page-head">
+  <div class="wrap page-head-inner">
+    ${crumbs([
+    { label: t.breadcrumbHome, href: url('home', locale) },
+    { label: nav[locale][0].label, href: url('services', locale) },
+    { label: c.nav },
+  ])}
+    <h1>${esc(c.h1)}</h1>
+    <p class="lead">${esc(c.lead)}</p>
+    <div class="hero-ctas" style="margin-top:24px">
+      <a class="btn btn-primary" href="${bookHref}">${esc(c.request)}</a>
+      <a class="btn btn-ghost" href="${telHref}">${esc(c.call)}</a>
+    </div>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="wrap stack">
+    ${section(c.usesTitle, `<ul class="dest-list uses-list">${c.uses.map((u) => `<li><p><strong>${esc(u.t)}</strong> ${esc(u.d)}</p></li>`).join('')}</ul>`)}
+    ${section(c.stepsTitle, stepsList(c.steps, { rows: true }))}
+    ${section(c.soonTitle, `${para(c.soonBody)}
+      <p class="sec-cta"><a class="btn btn-primary" href="${telHref}">${esc(c.call)}</a></p>`)}
+    ${section(c.priceTitle, para(c.priceBody))}
+    ${section(c.companiesTitle, `${para(c.companiesBody)}
+      <p class="sec-cta"><a class="btn btn-primary" href="${bookHref}">${esc(c.request)}</a></p>`)}
+    ${section(c.driverTitle, para(c.driverBody))}
+    ${section(c.faqTitle, faqList(c.faq))}
+  </div>
+</section>
+`;
+
+  return page({
+    id: 'service:chauffeur', locale, navKey: 'services',
+    noindex: isServiceGated('chauffeur'),
+    floatCta: { href: bookHref, label: c.request },
+    title: c.title, description: c.description, body,
+    schema: [
+      serviceSchema({ name: c.serviceName, description: c.description, path, locale, priceFrom: null }),
+      breadcrumbSchema([
+        { label: t.breadcrumbHome, href: url('home', locale) },
+        { label: nav[locale][0].label, href: url('services', locale) },
+        { label: c.nav, href: path },
+      ]),
+      faqSchema(c.faq),
+    ],
+  });
+}
+
 /* ===================================================== sitemap/robots */
 function sitemap() {
   const items = allPages()
     // The request form and unsold services are noindex, so they stay out.
-    .filter((p) => p.id !== 'booking' && !(p.id.startsWith('service:') && isGated(byKey[p.id.slice(8)])))
+    .filter((p) => p.id !== 'booking' && !(p.id.startsWith('service:') && isServiceGated(p.id.slice(8))))
     .map((p) => {
       const alt = LOCALES
         .filter((l) => allPages().some((q) => q.id === p.id && q.locale === l))
@@ -1069,15 +1142,15 @@ function llmsTxt() {
       : `from ${product.from} € incl. VAT`;
     return `- [${s.fi.nav}](${ORIGIN}${url(`service:${key}`, 'fi')}): ${s.en.short}, ${price}.`;
   };
-  const sold = services.filter((s) => !isGated(s)).map((s) => s.key);
+  const sold = [byKey.chauffeur, ...services].filter((s) => !isGated(s)).map((s) => s.key);
 
   return `# DriveMe
 
 > A driver for your own car in the Helsinki capital region. We collect a
 > roadworthy car and drive it where it needs to go — the inspection, a
 > workshop, a tyre change, a wash, or another address — and bring it back as
-> agreed. We also drive the customer in their own car when they ask for it.
-> DriveMe brings the driver, never the car.
+> agreed. We also drive the customer in their own car when they ask for it,
+> and arrange a private driver with a premium car to order.
 
 - Operator: ${brand.legalName} (DriveMe), ${brand.city}, Finland
 - Service area: ${brand.coverage.join(', ')} - these four cities only, not
@@ -1089,15 +1162,16 @@ function llmsTxt() {
   are paid by the customer directly to that provider.
 - A request is not a booking: DriveMe sends a fixed price by email within 24
   hours, and the booking exists once the customer accepts that quote.
-- DriveMe is not a taxi, a limousine service or a car rental: the customer
-  supplies the car, DriveMe supplies the driver.
+- Two driver services: "Oma kuljettaja" drives the customer's own car;
+  "Yksityiskuljettaja" is a professional driver with a premium car arranged to
+  order. DriveMe does not rent out cars without a driver.
 
 ## Pricing rules (VAT included)
 
 - Car moved to another address: from ${PRODUCTS.oneWay.from} € (typically ${PRODUCTS.oneWay.typical[0]}–${PRODUCTS.oneWay.typical[1]} €)
 - Service, tyre or wash run with a later return: from ${PRODUCTS.serviceRun.from} € (typically ${PRODUCTS.serviceRun.typical[0]}–${PRODUCTS.serviceRun.typical[1]} €)
 - Inspection run, driver waits up to ${WAITING.waitReturnIncludedMinutes} min and returns the car: from ${PRODUCTS.inspection.from} €
-- Personal driver in the customer's own car, and business transfers: quoted individually
+- Private driver with a car, personal driver in the customer's own car, and business transfers: quoted individually
 - Starting prices cover one job inside the capital region on a weekday.
 - Waiting: ${WAITING.includedMinutes} min included per handover, then ${WAITING.hourlyRate} €/h in ${WAITING.unitMinutes}-minute units.
 - Premiums (only the highest one applies): night ${PREMIUMS.night.fromHour}–${PREMIUMS.night.toHour} +${PREMIUMS.night.pct} %, weekend +${PREMIUMS.weekend.pct} %, public holiday +${PREMIUMS.publicHoliday.pct} %, under ${PREMIUMS.urgent.withinHours} h notice +${PREMIUMS.urgent.pct} %.
@@ -1107,6 +1181,9 @@ function llmsTxt() {
 
 - Can I hire someone to drive my own car in Helsinki? Yes — DriveMe supplies
   a professional driver for the customer's own car in ${brand.coverage.join(', ')}.
+- Can I book a private driver with a car? Yes — a professional driver and a
+  premium car to order, for the airport, meetings and events
+  (${ORIGIN}${url('service:chauffeur', 'fi')}).
 - Is there a service that takes my car to the inspection? Yes — the customer
   books the inspection; DriveMe collects the car, takes it to the station and
   returns it (${ORIGIN}${url('service:workshopTransfer', 'fi')}).
@@ -1151,7 +1228,28 @@ function blogRedirects() {
 }
 
 /* =============================================================== main */
+/**
+ * Two safeguards for work the owner has not approved yet, both driven by the
+ * CONTEXT variable Netlify sets on every build:
+ *  - production: stop. The deploy fails, the live site stays as it is, and the
+ *    log says what is missing.
+ *  - deploy previews and branch deploys: tell crawlers to stay out of all of
+ *    it. (Netlify does this for previews too; this does not depend on it.)
+ * A local build has no CONTEXT and does neither.
+ */
+async function releaseSafeguards() {
+  const context = process.env.CONTEXT;
+  const waiting = awaitingOwner();
+  if (context === 'production' && waiting.length) {
+    throw new Error(`production build stopped: ${waiting.join(', ')} still waits for the owner's confirmation. See api/_lib/gates.js (confirmed: false).`);
+  }
+  if (context && context !== 'production') {
+    await writeFile(join(ROOT, '_headers'), '/*\n  X-Robots-Tag: noindex, nofollow\n', 'utf8');
+  }
+}
+
 async function main() {
+  await releaseSafeguards();
   // Remove pages from a previous build whose slug has since changed.
   try {
     const previous = JSON.parse(await readFile(MANIFEST, 'utf8'));
@@ -1176,6 +1274,10 @@ async function main() {
     for (const s of services) {
       await emit(serviceUrl(s.key, locale), renderService(s, locale));
     }
+  }
+
+  for (const locale of LOCALES) {
+    if (chauffeur[locale]) await emit(serviceUrl('chauffeur', locale), renderChauffeur(locale));
   }
 
   for (const a of articles) {

@@ -10,6 +10,7 @@ import { LOCALES, DEFAULT_LOCALE } from '../content/site.mjs';
 import { services } from '../content/services.mjs';
 import { home, servicesHub, pricing, howPage, safety, faqPage, terms, contact, booking, blog, about } from '../content/pages.mjs';
 import { offer } from '../content/offer.mjs';
+import { chauffeur } from '../content/chauffeur.mjs';
 
 /** id -> { fi: '/path/', en: '/en/path/' } */
 export const routes = {};
@@ -44,6 +45,12 @@ for (const s of services) {
     l, l === DEFAULT_LOCALE ? dir(s[l].slug) : `/${l}/${s[l].slug}/`,
   ])));
 }
+
+// The private driver with a car exists in the languages that have a text for
+// it: no Swedish path, so no Swedish page, hreflang or sitemap entry.
+register('service:chauffeur', Object.fromEntries(LOCALES.filter((l) => chauffeur[l]).map((l) => [
+  l, l === DEFAULT_LOCALE ? dir(chauffeur[l].slug) : `/${l}/${chauffeur[l].slug}/`,
+])));
 
 /** Path of a page in one locale. */
 export function url(id, locale = DEFAULT_LOCALE) {

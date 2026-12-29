@@ -131,12 +131,12 @@ export function serviceCards(keys, locale, { showPrice = true } = {}) {
     const c = s[locale];
     const gated = isGated(s);
     const tag = gated ? `<span class="tag">${words[locale].notBookable}</span>` : '';
-    const price = showPrice && !gated ? `<span class="from">${esc(fromPrice(k, locale))}</span>` : '';
+    const price = showPrice && !gated && !c.cardText ? `<span class="from">${esc(fromPrice(k, locale))}</span>` : '';
     return `<li class="card">
       <span class="icon">${icon(s.icon)}</span>
       ${tag}
-      <h3><a href="${serviceUrl(k, locale)}">${esc(c.nav)}</a></h3>
-      <p>${esc(c.lead)}</p>
+      <h3><a href="${serviceUrl(k, locale)}">${esc(c.cardTitle || c.nav)}</a></h3>
+      <p>${esc(c.cardText || c.lead)}</p>
       ${price}
     </li>`;
   }).join('')}</ul>`;
@@ -168,10 +168,22 @@ export function callout(title, body, tone = 'info', level = 3) {
     ${title ? `<h${level}>${esc(title)}</h${level}>` : ''}<p>${esc(body)}</p></div>`;
 }
 
+/** Escaped text with its `links` phrases (first occurrence) as anchors. */
+export function linkify(text, links) {
+  let html = esc(text);
+  for (const l of links || []) {
+    const phrase = esc(l.text);
+    const at = html.indexOf(phrase);
+    if (at < 0) throw new Error(`linkify: "${l.text}" is not in "${text.slice(0, 60)}"`);
+    html = `${html.slice(0, at)}<a href="${l.href}">${phrase}</a>${html.slice(at + phrase.length)}`;
+  }
+  return html;
+}
+
 export function faqList(items) {
   return `<div class="faq">${items.map((f) => `<details>
     <summary>${esc(f.q)}</summary>
-    <div class="answer"><p>${esc(f.a)}</p></div>
+    <div class="answer"><p>${linkify(f.a, f.links)}</p></div>
   </details>`).join('')}</div>`;
 }
 
@@ -322,10 +334,12 @@ export function gateList(locale) {
   return `<div class="gates">${Object.entries(launchGates).map(([key, gate]) => {
     const copy = GATE_COPY[locale][key];
     // The badge and the paragraph come from the same flag, so a gate cannot
-    // say "cleared" and "we do not promise this yet" in the same breath.
-    return `<div class="gate ${gate.live ? 'cleared' : 'open'}">
-      <h3>${esc(copy.title)} <span class="badge${gate.live ? ' ok' : ''}">${esc(gate.live ? cleared : waiting)}</span></h3>
-      <p>${esc(gate.live ? copy.cleared : copy.open)}</p>
+    // say "cleared" and "we do not promise this yet" in the same breath. One
+    // that is built but waits for the owner still reads as awaiting.
+    const ok = gate.live && gate.confirmed !== false;
+    return `<div class="gate ${ok ? 'cleared' : 'open'}">
+      <h3>${esc(copy.title)} <span class="badge${ok ? ' ok' : ''}">${esc(ok ? cleared : waiting)}</span></h3>
+      <p>${esc(ok ? copy.cleared : copy.open)}</p>
     </div>`;
   }).join('')}</div>`;
 }

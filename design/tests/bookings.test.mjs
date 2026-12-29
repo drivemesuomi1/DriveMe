@@ -15,7 +15,8 @@ import { createServer } from 'node:http';
 
 let rows = [];          // what the handler inserted
 let mails = [];         // what the handler sent
-let dbMode = 'ok';      // 'ok' | 'fail'
+let dbMode = 'ok';      // 'ok' | 'fail' | 'drop' (connection cut)
+let dbDrops = 0;        // how many more connections to cut before answering
 let mailMode = 'ok';    // 'ok' | 'fail'
 
 const server = createServer(async (req, res) => {
@@ -24,6 +25,7 @@ const server = createServer(async (req, res) => {
   const text = Buffer.concat(chunks).toString('utf8');
 
   if (req.url.startsWith('/rest/v1/bookings')) {
+    if (dbMode === 'drop' && dbDrops-- > 0) return req.socket.destroy();
     if (dbMode === 'fail') {
       res.writeHead(400, { 'Content-Type': 'application/json' });
       return res.end(JSON.stringify({
@@ -342,6 +344,62 @@ test('an unknown recurrence is dropped rather than stored', async () => {
   const res = await post(enquiry({ company_name: 'Autotalo Oy', recurrence: 'sometimes' }));
   assert.equal(res.statusCode, 201, JSON.stringify(res.body));
   assert.equal(rows[0].recurrence, null);
+});
+
+test('the private driver with a car: one ride, with luggage and a flight', async () => {
+  for (const [language, label] of [['fi', 'Yksityiskuljettaja ja auto'], ['en', 'Private driver with a car']]) {
+    rows = []; mails = [];
+    const res = await post(enquiry({
+      language, service: 'chauffeur', passenger_count: 3, hours: null, luggage: '3 bags',
+      destination: 'Helsinki-Vantaa', flight_number: 'ay 1331', notes: 'Terminal 2',
+    }));
+    assert.equal(res.statusCode, 201, JSON.stringify(res.body));
+    assert.equal(res.body.saved, true);
+    const row = rows[0];
+    assert.equal(row.service, 'chauffeur');
+    assert.equal(row.product, 'chauffeur');
+    assert.equal(row.service_type, 'passenger_journey');
+    assert.equal(row.passenger_count, 3);
+    assert.equal(row.hours, null);
+    assert.equal(row.luggage, '3 bags');
+    assert.equal(row.vehicle_details, null);
+    assert.equal(row.notes, 'Flight number: AY 1331\nTerminal 2');
+    // Ops: which service, how it is booked, and the flight on its own line.
+    const [ops, customer] = mails;
+    assert.match(ops.subject, /Private driver with a car/);
+    assert.match(ops.text, /Booked as: One ride/);
+    assert.match(ops.text, /Luggage: 3 bags/);
+    assert.match(ops.text, /Flight: AY 1331/);
+    assert.match(ops.text, /Customer notes: Terminal 2/);
+    // The customer: the right service, and nothing about keys or workshops.
+    assert.ok(customer.text.includes(label), language);
+    assert.equal(/avainten|key handover|katsastus|inspection/i.test(customer.text), false, 'transfer wording in a passenger email');
+  }
+});
+
+test('the private driver with a car can be booked by the hour, without a destination', async () => {
+  const res = await post(enquiry({ service: 'chauffeur', passenger_count: 2, hours: 5, destination: null }));
+  assert.equal(res.statusCode, 201, JSON.stringify(res.body));
+  assert.equal(rows[0].hours, 5);
+  assert.equal(rows[0].destination, null);
+  assert.match(mails[0].text, /Booked as: Driver for 5 h/);
+});
+
+test('a dropped database connection is tried again instead of losing the save', async () => {
+  dbMode = 'drop'; dbDrops = 2;
+  const res = await post(enquiry());
+  assert.equal(res.body.saved, true);
+  assert.equal(rows.length, 1);
+  assert.match(mails[0].subject, /^New request/);
+});
+
+test('a database that cannot be reached at all still gets the request to ops', async () => {
+  dbMode = 'drop'; dbDrops = 99;
+  const res = await post(enquiry());
+  assert.equal(res.statusCode, 201);
+  assert.equal(res.body.saved, false);
+  assert.match(mails[0].subject, /^UNSAVED request/);
+  assert.match(mails[0].text, /fetch failed/);
 });
 
 test('when the database refuses an enquiry, ops get it in full and the lead survives', async () => {

@@ -368,9 +368,9 @@ export const footer = {
     tagline: 'Kuljettaja autollesi pääkaupunkiseudulla. Sinun ei tarvitse lähteä mukaan.',
     groupLine: 'Osa Mansio Groupia',
     columns: [
-      { title: 'Autonsiirrot yrityksille', keys: ['branchTransfer', 'homeDelivery', 'purchasedCarPickup'] },
+      { title: 'Kuljettajapalvelut', keys: ['chauffeur', 'personalDriver'] },
       { title: 'Siirrot ja huoltoajot', keys: ['workshopTransfer', 'relocation'] },
-      { title: 'Muut palvelut', keys: ['business', 'personalDriver'] },
+      { title: 'Autonsiirrot yrityksille', keys: ['business', 'branchTransfer', 'homeDelivery', 'purchasedCarPickup'] },
     ],
     legalLinks: [
       { label: 'Blogi', href: '/blogi/' },
@@ -386,9 +386,9 @@ export const footer = {
     tagline: 'A driver for your car in the Helsinki capital region. You do not need to travel with it.',
     groupLine: 'Part of Mansio Group',
     columns: [
-      { title: 'Transfers for businesses', keys: ['branchTransfer', 'homeDelivery', 'purchasedCarPickup'] },
+      { title: 'Driver services', keys: ['chauffeur', 'personalDriver'] },
       { title: 'Transfers and service runs', keys: ['workshopTransfer', 'relocation'] },
-      { title: 'Other services', keys: ['business', 'personalDriver'] },
+      { title: 'Transfers for businesses', keys: ['business', 'branchTransfer', 'homeDelivery', 'purchasedCarPickup'] },
     ],
     legalLinks: [
       { label: 'Blog', href: '/en/blog/' },

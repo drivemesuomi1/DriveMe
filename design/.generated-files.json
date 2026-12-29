@@ -1,7 +1,6 @@
 [
   "404.html",
   "_redirects",
-  "auto-kuljettajalla/index.html",
   "auton-siirtopalvelu/index.html",
   "blogi/ajoneuvologistiikka/index.html",
   "blogi/ajoneuvon-vastaanottoprotokolla-autoliikkeelle/index.html",
@@ -30,7 +29,7 @@
   "en/about/index.html",
   "en/blog/index.html",
   "en/branch-to-branch-transfer/index.html",
-  "en/chauffeur-helsinki/index.html",
+  "en/chauffeur-service/index.html",
   "en/contact/index.html",
   "en/faq/index.html",
   "en/for-companies/index.html",
@@ -61,7 +60,6 @@
   "robots.txt",
   "sitemap.xml",
   "sv/begar-offert/index.html",
-  "sv/bil-med-chauffor/index.html",
   "sv/bilflytt-mellan-verksamhetsstallen/index.html",
   "sv/bilflytt/index.html",
   "sv/blogg/index.html",
@@ -85,5 +83,6 @@
   "usein-kysyttya/index.html",
   "uuden-asiakkaan-etu/index.html",
   "yhteystiedot/index.html",
+  "yksityiskuljettaja/index.html",
   "yrityksille/index.html"
 ]
