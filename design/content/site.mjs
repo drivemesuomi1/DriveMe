@@ -47,12 +47,6 @@ export const brand = {
     city: 'Espoo',
     maps: 'https://www.google.com/maps/search/?api=1&query=Kuuns%C3%A4de%203%20A%2C%2002210%20Espoo',
   },
-  /* The Soro blog widget: one feed, embedded on the blog page in every
-     language. Changing the id here changes every page at once. */
-  blogEmbed: {
-    id: '6b051979-2cf5-4d49-972c-2efc869762e0',
-    origin: 'https://app.trysoro.com',
-  },
   /* The profiles DriveMe actually posts on. One list: the footer renders it
      and the LocalBusiness schema declares it as sameAs, so a new channel is
      added in one place. */

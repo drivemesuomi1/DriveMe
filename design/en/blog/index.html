@@ -135,10 +135,7 @@
 </section>
 <section class="sec">
   <div class="wrap">
-    <!-- The static list is what a crawler (or a visitor without JavaScript)
-         reads. The Soro widget replaces the contents of #soro-blog with its
-         own live list when it runs, so nobody sees the list twice. -->
-    <div id="soro-blog" class="blog-feed"><h2 class="blog-list-title">All articles (in Finnish)</h2>
+    <div class="blog-feed"><h2 class="blog-list-title">All articles (in Finnish)</h2>
     <ul class="blog-list" lang="fi">
       <li class="blog-item">
         <h3><a href="/blogi/opas-oman-auton-lentokenttajarjestelyihin/">Opas oman auton lentokenttäjärjestelyihin</a></h3>
@@ -251,7 +248,6 @@
         <p>Ajoneuvologistiikka nopeuttaa autokierron hallintaa. Katso, miten dokumentoidut siirrot, sovitut aikataulut ja selkeä vastuu tukevat toimintaa.</p>
       </li>
     </ul></div>
-    <script src="https://app.trysoro.com/api/embed/6b051979-2cf5-4d49-972c-2efc869762e0" defer></script>
   </div>
 </section>
 <section class="cta-band">
@@ -343,8 +339,8 @@
      paints sooner. Prefetch only - never prerender - so no script runs, no
      beacon fires and nothing changes state: it is one ordinary GET of HTML.
      Excluded: the API, the operational surfaces (admin, tracking, driver),
-     the quote forms, any job-token URL (?t=) and the Soro widget's ?post=
-     links, which the widget handles in-page. Unsupported browsers ignore it. -->
+     the quote forms, any job-token URL (?t=) and old
+     ?post= blog links, which redirect. Unsupported browsers ignore it. -->
 <script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":["/api/*","/admin*","/track*","/driver*","/pyyda-tarjous/*","/en/request-a-quote/*","/sv/begar-offert/*","/*?t=*","/*?post=*"]}}]},"eagerness":"moderate"}]}</script>
 
 </body>

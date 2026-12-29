@@ -1,14 +1,13 @@
 /**
- * The synced Soro articles (build/blog-sync.mjs -> content/blog/articles.json
- * -> /blogi/<slug>/): crawlable, self-canonical, dated, and cleaned.
+ * The blog: every article in content/blog/articles.json is a static,
+ * crawlable, self-canonical, dated page with a picture of our own.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { sanitize } from '../build/blog-sync.mjs';
 import { articles, articlePath } from '../content/blog.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -16,23 +15,20 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 // generated files into CRLF, while the repository and Netlify have LF.
 const read = async (rel) => (await readFile(join(ROOT, rel), 'utf8')).replace(/\r\n/g, '\n');
 
-test('the sanitiser keeps article structure and drops everything active', () => {
-  const dirty = '<p class="x" onclick="evil()">Hei <strong>sinä</strong></p>'
-    + '<script>alert(1)</script><style>p{}</style><iframe src="//x"></iframe>'
-    + '<h2 id="a">Otsikko</h2><img src=x onerror=alert(1)>'
-    + '<a href="javascript:alert(1)">huono</a> <a href="https://driveme.fi/hinnasto/">hinnasto</a>'
-    + '<a href="https://example.org/" onclick="x">ulkoinen</a>';
-  const clean = sanitize(dirty);
-  assert.equal(/script|style|iframe|onclick|onerror|javascript:|<img|class=|id=/i.test(clean), false, clean);
-  assert.ok(clean.includes('<p>Hei <strong>sinä</strong></p>'));
-  assert.ok(clean.includes('<h2>Otsikko</h2>'));
-  assert.ok(clean.includes('huono'), 'the text of a dropped link survives');
-  assert.ok(clean.includes('<a href="/hinnasto/">hinnasto</a>'), 'own links become relative');
-  assert.ok(clean.includes('<a href="https://example.org/" rel="noopener" target="_blank">'), 'external links are marked');
+test('nothing on the site depends on Soro', async () => {
+  assert.ok(articles.length >= 22, 'articles are missing');
+  for (const a of articles) {
+    assert.equal(a.image, `/assets/blog/${a.slug}.webp`, `${a.slug} picture`);
+    assert.ok((await stat(join(ROOT, a.image))).size > 5000, `${a.image} is empty`);
+    assert.equal(/<(script|style|iframe|img|object|embed|form)|\son\w+=|javascript:/i.test(a.content), false, `${a.slug} carries active markup`);
+  }
+  for (const f of ['blogi/index.html', 'en/blog/index.html', 'sv/blogg/index.html', 'index.html', 'netlify.toml', 'vercel.json',
+    ...articles.map((a) => `${articlePath(a.slug).slice(1)}index.html`)]) {
+    assert.equal(/trysoro|soro-blog|afocirmbqdxnkyescnev/.test(await read(f)), false, `${f} still points at Soro`);
+  }
 });
 
-test('every synced article is an indexable, self-canonical page in the sitemap', async () => {
-  if (!articles.length) return; // nothing synced: the widget alone serves the blog
+test('every article is an indexable, self-canonical page in the sitemap', async () => {
   const xml = await read('sitemap.xml');
   const slugs = new Set();
   for (const a of articles) {
@@ -59,7 +55,7 @@ test('every synced article is an indexable, self-canonical page in the sitemap',
   }
 });
 
-test('widget deep links (?post=) redirect per synced article, never blanket', async () => {
+test('widget deep links (?post=) redirect per article, never blanket', async () => {
   const lines = (await read('_redirects')).split('\n').filter((l) => l && !l.startsWith('#'));
   assert.equal(lines.length, articles.length * 3, 'one rule per article per blog page');
   for (const a of articles) {
@@ -67,7 +63,7 @@ test('widget deep links (?post=) redirect per synced article, never blanket', as
       assert.ok(lines.includes(`${from} post=${a.slug} ${articlePath(a.slug)} 301!`), `${from}?post=${a.slug} is not redirected`);
     }
   }
-  // A placeholder rule would send a not-yet-synced article's link to a 404.
+  // A placeholder rule would send an unknown slug to a 404 instead of the list.
   assert.equal(lines.some((l) => l.includes(':post')), false, '_redirects has a blanket ?post= rule');
   const toml = await read('netlify.toml');
   assert.equal(/query\s*=\s*\{\s*post/.test(toml), false, 'netlify.toml has a blanket ?post= rule');

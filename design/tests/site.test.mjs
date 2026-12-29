@@ -597,47 +597,16 @@ test('the form still works with no code field on it', async () => {
     'val() no longer tolerates a missing field');
 });
 
-test('the blog page carries the widget, and the policy lets it run', async () => {
-  const { blogEmbed } = brand;
-  for (const locale of LOCALES) {
-    const html = await read(fileFor(url('blog', locale)));
-    // The container the widget fills, and the script that fills it.
-    assert.match(html, /<div id="soro-blog"/, `${locale}: no widget container`);
-    assert.ok(html.includes(`${blogEmbed.origin}/api/embed/${blogEmbed.id}`),
-      `${locale}: the embed script is missing or points elsewhere`);
-    // Never an empty page under a heading: the container says so itself.
-    // Either the static list of synced articles or, before any sync, the note.
-    assert.match(html, /<ul class="blog-list"|<p class="blog-pending">/, `${locale}: nothing stands in for an empty feed`);
-    // An ordinary indexable page, linked from the footer.
-    assert.ok(html.includes(`<link rel="canonical" href="https://driveme.fi${url('blog', locale)}">`),
-      `${locale}: the blog has no canonical`);
-    assert.equal(/<meta name="robots"[^>]*noindex/.test(html), false, `${locale}: the blog is noindexed`);
-  }
+test('the blog pages list the articles themselves, without a script', async () => {
   const xml = await read('sitemap.xml');
   for (const locale of LOCALES) {
+    const html = await read(fileFor(url('blog', locale)));
+    assert.match(html, /<ul class="blog-list"/, `${locale}: no article list`);
+    assert.equal(/<script[^>]+src="https?:/.test(html), false, `${locale}: a third-party script is back`);
+    // An ordinary indexable page, linked from the footer.
+    assert.ok(html.includes(`<link rel="canonical" href="https://driveme.fi${url('blog', locale)}">`), `${locale}: the blog has no canonical`);
+    assert.equal(/<meta name="robots"[^>]*noindex/.test(html), false, `${locale}: the blog is noindexed`);
     assert.ok(xml.includes(`<loc>https://driveme.fi${url('blog', locale)}</loc>`), `${locale} blog is missing from the sitemap`);
-  }
-  // A strict CSP silently blocks a third-party script, and the page would look
-  // fine in the editor and empty on the web. Both hosts must allow it.
-  for (const cfg of ['netlify.toml', 'vercel.json']) {
-    const text = await read(cfg);
-    // netlify.toml writes `Content-Security-Policy = "…"`, vercel.json writes
-    // it as a key/value pair, so the policy is found by its own first
-    // directive rather than by whatever precedes it.
-    const policy = /"(default-src [^"]+)"/.exec(text);
-    assert.ok(policy, `${cfg} has no policy to check`);
-    const directives = Object.fromEntries(policy[1].split(';').map((d) => {
-      const parts = d.trim().split(/\s+/);
-      return [parts[0], parts.slice(1)];
-    }));
-    for (const directive of ['script-src', 'connect-src', 'style-src', 'img-src']) {
-      assert.ok((directives[directive] || []).includes(blogEmbed.origin),
-        `${cfg}: ${directive} does not allow ${blogEmbed.origin}`);
-    }
-    // The articles' featured images come from Soro's storage bucket, not from
-    // its own domain. Without this the post renders with a broken image.
-    assert.ok((directives['img-src'] || []).includes('https://*.supabase.co'),
-      `${cfg}: img-src does not allow the article images`);
   }
 });
 

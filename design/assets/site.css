@@ -1118,11 +1118,7 @@ td .price{font-weight:600;color:var(--brand-deep);white-space:nowrap}
    target, lit by the brand colour on hover. */
 /* Specific enough to beat `.foot-grid ul`, which lays the link columns out
    as a grid and would otherwise stack these two on top of each other. */
-/* The blog feed is rendered by Soro, so this styles the frame around it and
-   the line that stands in until there is something to show. */
-.blog-feed{min-height:220px}
-.blog-pending{color:var(--ink-500);font-size:var(--t-small);line-height:1.6}
-/* Static article list (crawlable); the Soro widget replaces it in the browser. */
+/* The article list on the three blog pages. */
 .blog-list-title{font-size:var(--t-h3);margin-bottom:var(--s-6)}
 .blog-list{list-style:none;display:grid;gap:var(--s-6);padding:0;max-width:75ch}
 .blog-item{padding-bottom:var(--s-6);border-bottom:1px solid var(--ink-100)}
@@ -1132,7 +1128,7 @@ td .price{font-weight:600;color:var(--brand-deep);white-space:nowrap}
 .blog-meta{color:var(--ink-500);font-size:var(--t-small);margin:var(--s-1) 0 var(--s-2)}
 .blog-item p{color:var(--ink-700);line-height:1.6}
 /* A synced article. The image carries its real width and height from the
-   sync, so the browser reserves its space before it loads. */
+   entry, so the browser reserves its space before it loads. */
 .blog-article{max-width:72ch}
 .blog-article-image{display:block;width:100%;height:auto;border-radius:var(--r-card);margin-bottom:var(--s-8)}
 .blog-article h2{margin:var(--s-8) 0 var(--s-3);font-size:1.45rem;line-height:1.3}
