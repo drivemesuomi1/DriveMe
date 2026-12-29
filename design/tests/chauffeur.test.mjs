@@ -14,7 +14,6 @@ import { fileURLToPath } from 'node:url';
 import { chauffeur } from '../content/chauffeur.mjs';
 import { articles } from '../content/blog.mjs';
 import { launchGates, awaitingOwner } from '../api/_lib/gates.js';
-import { SERVICE_CORRECTIONS, correct } from '../content/blog/corrections.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = async (rel) => (await readFile(join(ROOT, rel), 'utf8')).replace(/\r\n/g, '\n');
@@ -114,8 +113,7 @@ test('no page still says that DriveMe never brings a car', async () => {
     assert.equal(/tuo kuljettajan, ei autoa|never the car|aldrig för bilen|kun palvelu on avattu|once that service is open|ei tarkoita asiakkaalle tarjottavaa autoa|perustuu aina siihen/i.test(await read(f)), false, f);
   }
   const post = articles.find((a) => a.slug === 'onko-kuljettajapalvelu-saatavilla-helsingissa');
-  assert.equal(post.content.split('href="/yksityiskuljettaja/"').length - 1, SERVICE_CORRECTIONS.length);
-  for (const [from] of SERVICE_CORRECTIONS) assert.equal(correct(from).applied, 1);
+  assert.equal(post.content.split('href="/yksityiskuljettaja/"').length - 1, 2);
 });
 
 test('the quote form asks this service only what it needs', async () => {

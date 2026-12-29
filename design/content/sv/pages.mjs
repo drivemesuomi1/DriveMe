@@ -511,7 +511,6 @@ export const blog = {
   description: 'Artiklar om bilflyttar, serviceflyttar och logistiken i bilbranschen i huvudstadsregionen. DriveMes blogg.',
   h1: 'DriveMes *blogg*',
   lead: 'Vi skriver om bilflyttar, serviceflyttar och vardagen i bilbranschen i huvudstadsregionen - vad det innebär att beställa en flytt och vad som är värt att veta på förhand.',
-  pending: 'Artiklarna dyker upp här. Syns ingen lista, uppdatera sidan om en stund.',
   listTitle: 'Alla artiklar (på finska)',
   readArticle: 'Läs artikeln',
   published: 'Publicerad',

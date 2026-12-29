@@ -274,8 +274,8 @@
      paints sooner. Prefetch only - never prerender - so no script runs, no
      beacon fires and nothing changes state: it is one ordinary GET of HTML.
      Excluded: the API, the operational surfaces (admin, tracking, driver),
-     the quote forms, any job-token URL (?t=) and the Soro widget's ?post=
-     links, which the widget handles in-page. Unsupported browsers ignore it. -->
+     the quote forms, any job-token URL (?t=) and old
+     ?post= blog links, which redirect. Unsupported browsers ignore it. -->
 <script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":["/api/*","/admin*","/track*","/driver*","/pyyda-tarjous/*","/en/request-a-quote/*","/sv/begar-offert/*","/*?t=*","/*?post=*"]}}]},"eagerness":"moderate"}]}</script>
 
 </body>

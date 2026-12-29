@@ -10,8 +10,6 @@ import { join, dirname, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { brand } from '../content/site.mjs';
-import { validate } from '../build/blog-sync.mjs';
-import { CORRECTIONS, correct, coverageViolations } from '../content/blog/corrections.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SKIP = new Set(['node_modules', '.git', 'supabase', 'api', 'netlify', 'content', 'build', 'tests', 'assets']);
@@ -68,27 +66,4 @@ test('llms.txt names the four cities and mentions Uusimaa only to exclude it', a
   assert.ok(txt.includes(`Service area: ${brand.coverage.join(', ')} - these four cities only, not\n  the rest of Uusimaa.`));
   const withoutExclusion = txt.replace('not\n  the rest of Uusimaa', '');
   assert.equal(WIDER.test(withoutExclusion), false, 'llms.txt claims wider coverage');
-});
-
-test('blog sync: corrections remove the coverage claims, and the guard refuses what remains', () => {
-  for (const [from, to] of CORRECTIONS) {
-    assert.ok(coverageViolations(from).length > 0 || /koko Suomessa/.test(from), `correction source has no claim: ${from.slice(0, 40)}`);
-    assert.deepEqual(coverageViolations(to), [], `correction target still claims coverage: ${to.slice(0, 40)}`);
-  }
-  const body = '<p>' + 'Teksti ilman aluelupauksia. '.repeat(12) + '</p>';
-  const ok = { slug: 'a', title: 'Otsikko', excerpt: 'Ote', content: body };
-  assert.deepEqual(validate([ok], [ok]), []);
-  // A claim the table does not know is refused, not published.
-  const bad = { ...ok, slug: 'b', content: body + '<p>Ajamme myös muualla Uudellamaalla.</p>' };
-  assert.equal(validate([ok, bad], [ok]).length, 1);
-  assert.match(validate([ok, bad], [ok])[0], /claims coverage/);
-  // Corrected text passes.
-  const fixed = { ...ok, slug: 'c', content: correct(body + `<p>${CORRECTIONS[2][0]}</p>`).html };
-  assert.deepEqual(validate([ok, fixed], [ok]), []);
-  // An empty feed, an empty body, or a feed that collapses is refused.
-  assert.match(validate([], [ok]).join(), /no articles/);
-  assert.match(validate([{ ...ok, content: '<p>lyhyt</p>' }], [ok]).join(), /no usable body/);
-  const many = Array.from({ length: 10 }, (_, i) => ({ ...ok, slug: `s${i}` }));
-  assert.match(validate([ok], many).join(), /allow-shrink/);
-  assert.deepEqual(validate([ok], many, true), []);
 });

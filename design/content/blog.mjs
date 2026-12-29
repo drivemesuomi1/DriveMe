@@ -1,15 +1,16 @@
 /**
- * The blog articles, as synced from Soro by `npm run blog:sync` into
- * content/blog/articles.json. Each becomes a static page at /blogi/<slug>/.
- * A missing or unreadable file simply means no article pages are built: the
- * Soro widget on /blogi/ keeps working on its own either way.
+ * The blog articles. content/blog/articles.json is the source: each entry
+ * becomes a static page at /blogi/<slug>/, a line on the three blog pages and
+ * a sitemap entry. To add an article, add an entry (newest first) with its
+ * picture in assets/blog/, then run the build. `content` is trusted HTML:
+ * p, h2-h4, lists, emphasis and links only.
+ *
+ * The first articles were written with Soro and copied here; that
+ * subscription ended in December 2026 and nothing is fetched from it.
  */
 import { readFileSync } from 'node:fs';
 
-let list = [];
-try {
-  list = JSON.parse(readFileSync(new URL('./blog/articles.json', import.meta.url), 'utf8'));
-} catch { /* not synced yet */ }
+const list = JSON.parse(readFileSync(new URL('./blog/articles.json', import.meta.url), 'utf8'));
 
 export const articles = list;
 

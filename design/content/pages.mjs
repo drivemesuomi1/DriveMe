@@ -1072,7 +1072,7 @@ export const about = {
 };
 
 /* -------------------------------------------------------------------------
- * Blog - articles published through the Soro widget
+ * Blog - the articles themselves are in content/blog/articles.json
  * ---------------------------------------------------------------------- */
 export const blog = {
   fi: {
@@ -1081,9 +1081,6 @@ export const blog = {
     description: 'Artikkeleita autonsiirroista, huoltosiirroista ja autoalan logistiikasta pääkaupunkiseudulla. DriveMen blogi.',
     h1: 'DriveMen *blogi*',
     lead: 'Kirjoitamme autonsiirroista, huoltosiirroista ja autoalan arjesta pääkaupunkiseudulla - siitä, mitä siirron tilaaminen käytännössä vaatii ja mitä kannattaa tietää etukäteen.',
-    // Shown until the widget has articles to put in its place.
-    pending: 'Artikkelit ilmestyvät tähän. Jos lista ei näy, päivitä sivu hetken kuluttua.',
-    // Static article list and article pages (build/blog-sync.mjs).
     listTitle: 'Kaikki artikkelit',
     readArticle: 'Lue artikkeli',
     published: 'Julkaistu',
@@ -1097,7 +1094,6 @@ export const blog = {
     description: 'Articles on vehicle transfers, service transfers and motor-trade logistics in the Helsinki capital region. The DriveMe blog.',
     h1: 'The DriveMe *blog*',
     lead: 'We write about vehicle transfers, service transfers and the day-to-day of the motor trade in the capital region - what ordering a transfer actually involves, and what is worth knowing in advance.',
-    pending: 'Articles appear here. If the list is empty, refresh the page in a moment.',
     listTitle: 'All articles (in Finnish)',
     readArticle: 'Read the article',
     published: 'Published',
