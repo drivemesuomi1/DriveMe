@@ -903,7 +903,8 @@ function renderChauffeur(locale) {
   const path = serviceUrl('chauffeur', locale);
   const bookHref = `${t.bookHref}?${words[locale].params.service}=chauffeur`;
   const telHref = `tel:${brand.phoneHref}`;
-  const para = (text) => `<p class="vip-text">${esc(text)}</p>`;
+  // The business ID stays on one line.
+  const para = (text) => `<p class="vip-text">${esc(text).replace(/\d{7}-\d/, '<span style="white-space:nowrap">$&</span>')}</p>`;
 
   const body = `
 <div class="vip">
@@ -941,11 +942,13 @@ function renderChauffeur(locale) {
   </div>
 </section>
 
-<section class="vip-sec vip-center">
-  <div class="wrap">
+<section class="vip-sec">
+  <div class="wrap vip-cols">
     <h2>${esc(c.soonTitle)}</h2>
-    ${para(c.soonBody)}
-    <div class="vip-ctas"><a class="btn btn-outline-light" href="${telHref}">${esc(c.call)}</a></div>
+    <div>
+      ${para(c.soonBody)}
+      <div class="vip-ctas"><a class="btn btn-outline-light" href="${telHref}">${esc(c.call)}</a></div>
+    </div>
   </div>
 </section>
 
@@ -968,8 +971,8 @@ function renderChauffeur(locale) {
   </div>
 </section>
 
-<section class="vip-sec vip-center">
-  <div class="wrap">
+<section class="vip-sec">
+  <div class="wrap vip-cols">
     <h2>${esc(c.driverTitle)}</h2>
     ${para(c.driverBody)}
   </div>
