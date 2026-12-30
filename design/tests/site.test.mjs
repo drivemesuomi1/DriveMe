@@ -17,10 +17,10 @@ import { fileURLToPath } from 'node:url';
 import { allPages, fileFor, url, serviceUrl, routes } from '../build/routes.mjs';
 import { services } from '../content/services.mjs';
 import { brand, ui, words, nav, LOCALES } from '../content/site.mjs';
-import { offer, OFFER, offerExpired } from '../content/offer.mjs';
+import { priceList } from '../content/price-list.mjs';
 import { home } from '../content/pages.mjs';
 import { isServiceGated } from '../api/_lib/gates.js';
-import { PRODUCTS, SERVICE_PRODUCTS } from '../api/_lib/pricing.js';
+import { PRODUCTS, SERVICE_PRODUCTS, listPrice } from '../api/_lib/pricing.js';
 import { bookingCopy } from '../build/booking-form.mjs';
 import { customerConfirmation } from '../api/_lib/emails.js';
 
@@ -197,81 +197,39 @@ test('the private driver has its own page, its own menu entry and no price', asy
         `${locale}: ${key} is in the menu while gated`);
     }
 
-    // It is quoted per route, so its own page publishes no starting price.
+    // Its own page shows the hourly price of the list.
     const page = await read(fileFor(serviceUrl('personalDriver', locale)));
     const own = /<section class="page-head[\s\S]*?<\/section>/.exec(page)[0];
-    assert.equal(new RegExp(`${ui[locale].priceFrom} \\d+ €`).test(own), false,
-      `${locale}: the private driver publishes a price`);
+    assert.ok(own.includes({ fi: '55 €/tunti', en: '€55/hour', sv: '55 €/h' }[locale]), `${locale}: the hourly price`);
   }
 });
 
-test('the quote form asks for the job, in three steps, and quotes nothing', async () => {
+test('the quote form is six fields, and quotes nothing', async () => {
+  const hint = { fi: 'Päivä, kellonaika ja matkustajien määrä', en: 'Date, time and number of passengers', sv: 'Datum, tid och antal passagerare' };
   for (const locale of LOCALES) {
     const html = await read(fileFor(url('booking', locale)));
-
-    // Three steps, in order: which service, the job, who is asking.
-    const legends = [...html.matchAll(/<legend id="step-(\d)-legend">/g)].map((m) => m[1]);
-    assert.deepEqual(legends, ['1', '2', '3'], `${locale}: the form is not three steps`);
-
-    // Everything the brief asks for, by id.
-    for (const id of ['service', 'pickup_location', 'destination', 'date', 'time', 'vehicle_details',
-      'passengers', 'extra_stops', 'vehicle_plate', 'roadworthy', 'appointment_time', 'return_needed',
-      'customer_name', 'customer_phone', 'customer_email', 'company_name', 'business_id',
-      'volume', 'recurrence', 'notes'].concat(offerExpired() ? [] : ['offer_code'])) {
-      assert.match(html, new RegExp(`id="${id}"`), `${locale}: the form has no ${id} field`);
-    }
-
-    // The route, the date, the car and the contact details are required; every
-    // conditional answer and every optional extra is not.
-    for (const id of ['pickup_location', 'destination', 'date', 'vehicle_details',
-      'customer_name', 'customer_phone', 'customer_email']) {
-      assert.match(html, new RegExp(`id="${id}"[^>]* required`), `${locale}: ${id} must be required`);
-    }
-    for (const id of ['time', 'vehicle_plate', 'appointment_time', 'extra_stops',
-      'company_name', 'business_id', 'volume', 'notes'].concat(offerExpired() ? [] : ['offer_code'])) {
-      assert.equal(new RegExp(`id="${id}"[^>]* required`).test(html), false,
-        `${locale}: ${id} must stay optional`);
-    }
-    assert.match(html, /<select id="service" name="service" required>/, `${locale}: the service is not required`);
-
-    // A service's own questions start hidden: nobody is asked about passengers
-    // and a registration at the same time.
-    for (const group of ['journey-fields', 'move-fields', 'appointment-fields', 'business-fields']) {
-      assert.match(html, new RegExp(`id="${group}" hidden`), `${locale}: ${group} is open before it is needed`);
-    }
-
-    // Every sold service is offered, plus "Muu palvelu", and the first option
-    // is an empty prompt so nothing is ever preselected by accident.
-    const select = /<select id="service" name="service" required>([\s\S]*?)<\/select>/.exec(html)[1];
-    const values = [...select.matchAll(/value="([^"]*)"/g)].map((m) => m[1]);
-    assert.equal(values[0], '', `${locale}: the service dropdown preselects an option`);
-    // The private driver with a car leads, except in Swedish, which has no
-    // text for it.
-    assert.deepEqual(values.slice(1), (locale === 'sv' ? [] : ['chauffeur']).concat(soldKeys, 'other'),
-      `${locale}: the service dropdown is out of step with the catalogue`);
-
-    // No price: not a figure, not a calculator, not a sidebar.
     const form = /<form class="enquiry-card"[\s\S]*?<\/form>/.exec(html)[0];
-    assert.equal(/\d+\s*€/.test(form), false, `${locale}: the quote form shows a price`);
-    for (const gone of ['quote-amount', 'quote-lines', 'quote-note', 'class="quote"']) {
-      assert.equal(html.includes(gone), false, `${locale}: ${gone} is back on the form page`);
-    }
 
-    // And it says what it is: an enquiry, not a booking.
-    assert.ok(html.includes(escapeHtml(bookingCopy[locale].enquiryNote)),
-      `${locale}: the form does not say an enquiry is not a booking`);
-    assert.ok(html.includes(escapeHtml(bookingCopy[locale].submit)),
-      `${locale}: the send button is not the one the client asked for`);
-    assert.ok(html.includes(escapeHtml(bookingCopy[locale].trustLine)),
-      `${locale}: the free-quote line under the button is missing`);
-    // The 24-hour promise, at the moment of decision rather than only in the
-    // side panel (client, 20 Oct 2026).
-    assert.ok(html.includes(escapeHtml(bookingCopy[locale].promise)),
-      `${locale}: the 24-hour promise is not under the button`);
-    assert.match(html, /<p class="enquiry-promise">/, `${locale}: the promise is not where it belongs`);
-    // And the free-text note the customer can always fall back on.
-    assert.match(html, /<textarea id="notes"/, `${locale}: there is no note field`);
+    // Exactly the client's six (30 December 2026), in this order.
+    const visible = [...form.matchAll(/<(?:input|select|textarea)\b[^>]*>/g)].map((m) => m[0]).filter((x) => !x.includes('type="hidden"'));
+    assert.deepEqual(visible.map((x) => /id="([^"]+)"/.exec(x)[1]),
+      ['customer_name', 'customer_email', 'customer_phone', 'pickup_location', 'destination', 'notes'], locale);
+    assert.deepEqual(visible.map((x) => / required/.test(x)), [true, true, true, true, true, false], locale);
+    assert.ok(form.includes(`placeholder="${hint[locale]}"`), `${locale}: the notes hint`);
+    assert.match(form, /<input type="hidden" id="service" name="service" value="other">/);
+
+    // Every sold service can be carried in by a link.
+    const cfg = JSON.parse(/<script id="booking-config"[^>]*>([\s\S]*?)<\/script>/.exec(html)[1]);
+    assert.deepEqual(Object.keys(cfg.services), (locale === 'sv' ? [] : ['chauffeur']).concat(soldKeys), locale);
+
+    assert.equal(/\d+\s*€|€\d/.test(form), false, `${locale}: the quote form shows a price`);
+    // And it says what it is: an enquiry, not a booking, answered in 24 hours.
+    for (const key of ['enquiryNote', 'submit', 'trustLine', 'promise']) {
+      assert.ok(form.includes(escapeHtml(bookingCopy[locale][key])), `${locale}: ${key} is missing`);
+    }
   }
+  assert.match(await read('pyyda-tarjous/index.html'), /<h1>Pyydä tarjous<\/h1>/);
+  assert.match(await read('en/request-a-quote/index.html'), /<h1>Book Now<\/h1>/);
 });
 
 test('the confirmation the client specified is on the page and in the email', async () => {
@@ -317,14 +275,14 @@ test('the third-party boundary is stated on every service page', async () => {
 
 test('every sold service page says the customer does not travel and shows its price', async () => {
   for (const key of soldKeys) {
-    const product = PRODUCTS[SERVICE_PRODUCTS[key].default];
+    const p = listPrice(key);
     const carriesPassengers = SERVICE_PRODUCTS[key].type === 'passenger';
     for (const locale of LOCALES) {
       const html = await read(fileFor(serviceUrl(key, locale)));
       const promise = carriesPassengers ? ui[locale].withPassengers : ui[locale].noPassenger;
       assert.ok(html.includes(escapeHtml(promise)), `${key} (${locale}) does not say who travels`);
-      if (product && !product.quote) {
-        assert.ok(html.includes(`${ui[locale].priceFrom} ${product.from} €`), `${key} (${locale}) lacks its starting price`);
+      if (p) {
+        assert.ok(html.includes(locale === 'en' ? `€${p.amount}` : `${p.amount} €`), `${key} (${locale}) lacks its starting price`);
       } else {
         assert.ok(html.includes(ui[locale].fixedQuote || 'tarjous') || html.includes(words[locale].fixedQuote),
           `${key} (${locale}) does not say it is quoted`);
@@ -334,17 +292,26 @@ test('every sold service page says the customer does not travel and shows its pr
 });
 
 test('prices agree across the price list, the service pages and the schema', async () => {
-  const list = await read(fileFor(url('pricing', 'fi')));
-  for (const key of ['oneWay', 'pickupReturn', 'serviceRun', 'waitReturn', 'handover']) {
-    assert.ok(list.includes(`alkaen ${PRODUCTS[key].from} €`), `price list lacks ${key}`);
+  for (const locale of ['fi', 'en']) {
+    const text = (await read(fileFor(url('pricing', locale)))).replace(/<[^>]+>/g, '');
+    const l = priceList[locale];
+    for (const s of [l.lead, ...[l.chauffeur, l.ownCar].flatMap((x) => [x.title, x.intro, ...x.rows.flat(), ...x.notes.flat()]),
+      ...[l.extra, l.companies].flatMap((x) => [x.title, x.body]), ...l.cancellation.sentences]) {
+      assert.ok(text.includes(escapeHtml(s)), `${locale} price list lacks: ${s}`);
+    }
+    // The terms repeat the same cancellation rules.
+    const terms = (await read(fileFor(url('terms', locale)))).replace(/<[^>]+>/g, '');
+    for (const s of l.cancellation.sentences) assert.ok(terms.includes(escapeHtml(s)), `${locale} terms lack: ${s}`);
+    const own = (await read(fileFor(serviceUrl('personalDriver', locale)))).replace(/<[^>]+>/g, '');
+    for (const s of l.ownCar.rows.slice(4, 6).flat()) assert.ok(own.includes(escapeHtml(s)), `${locale} own-car page lacks: ${s}`);
   }
   for (const key of soldKeys) {
-    const product = PRODUCTS[SERVICE_PRODUCTS[key].default];
+    const p = listPrice(key);
     const html = await read(fileFor(serviceUrl(key, 'fi')));
     const json = JSON.parse(/<script type="application\/ld\+json">\s*([\s\S]*?)\s*<\/script>/.exec(html)[1]);
     const svc = json.find((n) => n['@type'] === 'Service');
-    if (product && !product.quote) {
-      assert.equal(svc.offers.price, String(product.from), `${key} schema price`);
+    if (p) {
+      assert.equal(svc.offers.price, String(p.amount), `${key} schema price`);
     } else {
       // Quoted per route: the schema must not invent a figure either.
       assert.equal(svc.offers, undefined, `${key} publishes a price it does not have`);
@@ -540,66 +507,21 @@ test('every page offers all three languages and keeps you on the same page', asy
   }
 });
 
-test('the new-customer offer is one page per language, with its code and end date', async () => {
-  for (const locale of LOCALES) {
-    const html = await read(fileFor(url('offer', locale)));
-    const c = offer[locale];
-    assert.match(html, new RegExp(`<html lang="${locale}"[ >]`), `${locale} offer page language`);
-    assert.ok(html.includes(`<title>${escapeHtml(c.title)}</title>`), `${locale} offer page title`);
-    assert.ok(html.includes(escapeHtml(c.description)), `${locale} offer page description`);
-    if (offerExpired()) {
-      // Past the end date the page stays - the URL is shared and indexed -
-      // but it stops offering a discount it will not honour.
-      assert.ok(html.includes(escapeHtml(c.expired)), `${locale} expired offer page does not say so`);
-      assert.equal(html.includes(`${words[locale].params.offer}=${OFFER.code}`), false,
-        `${locale} expired offer page still carries the code to the form`);
-    } else {
-      assert.ok(html.includes(OFFER.code), `${locale} offer page does not show the code`);
-      // The code travels to the request form in this language's own word.
-      const href = `${ui[locale].bookHref}?${words[locale].params.source}=offer&${words[locale].params.offer}=${OFFER.code}`;
-      assert.ok(html.includes(`href="${href}"`), `${locale} offer page does not carry the code to the form`);
-    }
-
-    // A campaign page states the terms it is bound by, and who it is for.
-    for (const term of c.terms) assert.ok(html.includes(escapeHtml(term.slice(0, 60))), `${locale} offer terms`);
-    assert.ok(html.includes(escapeHtml(c.areaLine)), `${locale} offer page does not name the area`);
-
-    // It is an ordinary indexable page: canonical, alternates, in the sitemap.
-    assert.ok(html.includes(`<link rel="canonical" href="https://driveme.fi${url('offer', locale)}">`), `${locale} offer canonical`);
-    const xml = await read('sitemap.xml');
-    assert.ok(xml.includes(`<loc>https://driveme.fi${url('offer', locale)}</loc>`), `${locale} offer page missing from the sitemap`);
+test('the expired offer is gone, and its addresses lead to the price list', async () => {
+  const toml = await read('netlify.toml');
+  for (const [from, to] of [['/uuden-asiakkaan-etu/', '/hinnasto/'], ['/en/new-customer-offer/', '/en/pricing/'], ['/sv/nykundserbjudande/', '/sv/priser/']]) {
+    assert.ok(toml.includes(`from = "${from}"\n  to = "${to}"\n  status = 301`), from);
+    await assert.rejects(access(join(ROOT, from.slice(1), 'index.html')), from);
+    for (const p of pages) assert.equal((await read(fileFor(p.path))).includes(from), false, `${p.path} links to ${from}`);
   }
 });
 
-test('the offer code field follows the campaign, in every language', async () => {
-  for (const locale of LOCALES) {
-    const html = await read(fileFor(url('booking', locale)));
-    if (offerExpired()) {
-      // No campaign, no code to type: the field goes rather than sending
-      // people hunting for one that does not exist.
-      assert.equal(html.includes('id="offer_code"'), false, `${locale} form offers a code with no campaign running`);
-      assert.equal(html.includes('id="offer-toggle"'), false, `${locale} form still has the code toggle`);
-      continue;
-    }
-    const input = /<input type="text" id="offer_code"[^>]*>/.exec(html);
-    assert.ok(input, `${locale} form has no offer code field`);
-    assert.equal(/required/.test(input[0]), false, `${locale} offer code must stay optional`);
-    assert.ok(html.includes('id="offer_code-help"'), `${locale} offer code field has no help text`);
-    // Out of the way until someone has a code, but reachable without one.
-    assert.match(html, /id="offer-toggle" aria-expanded="false" aria-controls="offer-field"/,
-      `${locale} offer code field cannot be opened`);
+test('no page shows a price or a charge that has been withdrawn', async () => {
+  for (const p of pages) {
+    const text = (await read(fileFor(p.path))).replace(/<[^>]+>/g, ' ');
+    assert.equal(/\b(169|199) €|€(169|199)\b|\b35 €|€35\b|[+] ?15 ?%/.test(text), false, `${p.path} shows an old price`);
+    assert.equal(/<(del|s|strike)>/.test(text), false);
   }
-});
-
-test('the form still works with no code field on it', async () => {
-  // Every reference to the field is guarded, so a campaign ending cannot
-  // break the form it was bolted onto.
-  const script = await read('assets/booking.js');
-  assert.match(script, /if \(offerCode && \$\('offer_code'\)\)/, 'the code prefill is not guarded');
-  assert.match(script, /if \(offerToggle\)/, 'the toggle listener is not guarded');
-  // val() answers '' for a field that is not there, so the payload still builds.
-  assert.match(script, /function val\(id\) \{ var e = \$\(id\); return e \? String\(e\.value \|\| ''\)\.trim\(\) : ''; \}/,
-    'val() no longer tolerates a missing field');
 });
 
 test('the blog pages list the articles themselves, without a script', async () => {
@@ -684,47 +606,6 @@ test('the header marks the section the page actually belongs to', async () => {
       const around = head.slice(Math.max(0, head.search(/aria-current="page"|data-current="true"/) - 200));
       assert.ok(around.includes(escapeHtml(want)), `${key} (${locale}) should mark ${want}`);
     }
-  }
-});
-
-test('an expired campaign leaves no strip and no gap under it', async () => {
-  // .has-promo rests the header 40px down, under the strip. If the strip goes
-  // and the class stays, the header hangs in mid-air and the page scrolls
-  // through the gap - which is what happened on 1 November 2026.
-  for (const p of pages) {
-    const html = await read(fileFor(p.path));
-    const hasClass = /<html[^>]*class="[^"]*has-promo/.test(html);
-    const hasBar = html.includes('class="promo-bar"');
-    assert.equal(hasClass, hasBar, `${p.path}: the promo class and the strip disagree`);
-    if (offerExpired()) {
-      assert.equal(hasBar, false, `${p.path}: the campaign ended but the strip is still built`);
-    }
-  }
-  // And the browser takes the class away with the strip, for the window
-  // between the campaign ending and the next deploy.
-  const script = await read('assets/site.js');
-  assert.match(script, /removeChild\(promo\)[\s\S]{0,400}classList\.remove\('has-promo'\)/,
-    'site.js removes the expired strip without removing the class');
-});
-
-test('the campaign strip sits above the header of every page but the offer itself', async () => {
-  if (offerExpired()) return;   // past the end date the build drops it on purpose
-  for (const p of pages) {
-    const html = await read(fileFor(p.path));
-    if (p.id === 'offer') {
-      assert.equal(html.includes('class="promo-bar"'), false, 'the offer page advertises itself');
-      continue;
-    }
-    const bar = /<a class="promo-bar" href="([^"]+)" data-until="([^"]+)">([\s\S]*?)<\/a>/.exec(html);
-    assert.ok(bar, `${p.path} has no campaign strip`);
-    assert.equal(bar[1], url('offer', p.locale), `${p.path} strip points at another language`);
-    assert.equal(bar[2], OFFER.endsAt, `${p.path} strip carries the wrong end date`);
-    assert.ok(bar[3].includes(escapeHtml(offer[p.locale].bar.text)), `${p.path} strip is not in ${p.locale}`);
-    // The code belongs on the offer page. Repeated on every page of the site
-    // it reads as an advert rather than an announcement.
-    assert.equal(bar[3].includes(OFFER.code), false, `${p.path} strip carries the code`);
-    // Above the header, not inside it: the header is sticky and this is not.
-    assert.ok(html.indexOf('class="promo-bar"') < html.indexOf('<header class="site-head">'), `${p.path} strip is not above the header`);
   }
 });
 

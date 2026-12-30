@@ -15,6 +15,8 @@
  * document; it is merged into these objects at the foot of this file.
  */
 
+import { priceList } from './price-list.mjs';
+
 export const LOCALES = ['fi', 'en', 'sv'];
 export const DEFAULT_LOCALE = 'fi';
 
@@ -153,7 +155,7 @@ export const ui = {
     vatNote: 'Hinnat sisältävät arvonlisäveron.',
     // The brief asks for the scope of the starting price to be stated wherever
     // the figure appears, so it cannot read as the price of any journey.
-    fromScope: 'Alkaen-hinta koskee yhtä siirtoa pääkaupunkiseudun sisällä arkipäivisin. Pidemmät reitit, ilta- ja viikonloppuajot sekä odotus hinnoitellaan tarjouksessa.',
+    fromScope: 'Alkaen-hinta koskee pääkaupunkiseutua. Pidemmät reitit, yö-, sunnuntai- ja pyhäajot sekä lisäodotus hinnoitellaan tarjouksessa.',
     thirdParty: 'Kolmannen osapuolen maksut eivät sisälly hintaan, vaan ne maksetaan suoraan palveluntarjoajalle.',
     onThisPage: 'Tällä sivulla',
     allServices: 'Kaikki palvelut',
@@ -192,7 +194,7 @@ export const ui = {
     finalCta: 'A driver for your car, *when you cannot make the trip*',
     priceFrom: 'from',
     vatNote: 'Prices include Finnish VAT.',
-    fromScope: 'The starting price covers one transfer inside the capital region on a weekday. Longer routes, evening and weekend work and waiting are priced in the quote.',
+    fromScope: 'The starting price covers the capital region. Longer routes, night, Sunday and public-holiday work and extra waiting are priced in the quote.',
     thirdParty: 'Third-party charges are not included and are paid directly to the provider.',
     onThisPage: 'On this page',
     allServices: 'All services',
@@ -312,15 +314,11 @@ export const statusModel = {
 /** §5 cancellation recommendation. */
 export const cancellation = {
   fi: [
-    'Maksuton peruutus vähintään 24 tuntia ennen vahvistettua noutoa.',
-    'Alle 24 tuntia ennen noutoa: 50 % DriveMe-palkkiosta.',
-    'Kuljettajan lähdön jälkeen tai jos asiakas tai palveluntarjoaja ei ole paikalla: perusmaksu sekä toteutunut aika, pysäköinti ja matka ehdoissa kerrottuun enimmäismäärään asti.',
+    ...priceList.fi.cancellation.sentences,
     'Kolmannen osapuolen peruutusmaksuihin sovelletaan aina asiakkaan ja kyseisen palveluntarjoajan välistä erillistä sopimusta.',
   ],
   en: [
-    'Free cancellation at least 24 hours before the confirmed pickup.',
-    'Less than 24 hours before pickup: 50% of the DriveMe fee.',
-    'After driver dispatch or a customer or provider no-show: the base fee plus incurred time, parking and travel, capped as stated in the terms.',
+    ...priceList.en.cancellation.sentences,
     'Third-party cancellation fees are always governed by the customer’s separate agreement with that provider.',
   ],
 };
@@ -455,9 +453,8 @@ export const words = {
     reviewPending: 'Tarkastus kesken',
     getInTouch: 'Yhteys',
     information: 'Tietoa',
-    params: { source: 'lahde', service: 'palvelu', pickup: 'nouto', date: 'pvm', type: 'tyyppi', offer: 'etu' },
+    params: { source: 'lahde', service: 'palvelu', pickup: 'nouto', date: 'pvm', type: 'tyyppi' },
     typeValues: { move: 'siirto', service: 'palvelu', journey: 'matka' },
-    typicalShort: (a, b) => `Tyypillisesti ${a}–${b} €`,
     safetyPoints: [
       'Aikaleimatut kuvat noudossa ja palautuksessa',
       'Mittarilukema sekä polttoaine- tai lataustaso kirjataan',
@@ -468,7 +465,6 @@ export const words = {
       gated: (name) => `${name} ei ole vielä varattavissa, joten emme julkaise sille hintaa.`,
       journey: (name) => `${name}: kiinteä tarjous. Hinta muodostuu reitistä, matkan kestosta, matkustajien määrästä ja kuljettajan paluusta, ja vahvistamme sen ennen matkaa. Polttoaine, lataus, tiemaksut ja pysäköinti kerrotaan tarjouksessa erikseen.`,
       intro: (name, from) => `${name}: ${from}. Hinta sisältää arvonlisäveron.`,
-      typical: (a, b) => `Tyypillinen hinta pääkaupunkiseudulla on ${a}–${b} € reitin, ajankohdan ja odotuksen mukaan.`,
       indicative: 'Lopullinen hinta riippuu reitistä, ajankohdasta ja odotuksesta, joten vahvistamme kiinteän DriveMe-hinnan tarjouksessa ennen ajoa.',
       toProvider: 'Palveluntarjoajan maksun, esimerkiksi katsastuksen tai huollon, maksat suoraan palveluntarjoajalle.',
       ownCosts: 'Mahdolliset polttoaine-, pysäköinti- ja tiemaksut kerrotaan tarjouksessa erikseen.',
@@ -515,9 +511,8 @@ export const words = {
     reviewPending: 'Review pending',
     getInTouch: 'Get in touch',
     information: 'Information',
-    params: { source: 'source', service: 'service', pickup: 'pickup', date: 'date', type: 'type', offer: 'offer' },
+    params: { source: 'source', service: 'service', pickup: 'pickup', date: 'date', type: 'type' },
     typeValues: { move: 'move', service: 'service', journey: 'journey' },
-    typicalShort: (a, b) => `Typically ${a}–${b} €`,
     safetyPoints: [
       'Timestamped photos at collection and at return',
       'Mileage and fuel or charge level recorded',
@@ -528,7 +523,6 @@ export const words = {
       gated: (name) => `${name} cannot be booked yet, so we do not publish a price for it.`,
       journey: (name) => `${name}: a fixed quote. The price comes from the route, the duration, the number of passengers and the driver's return leg, and we confirm it before the trip. Fuel, charging, tolls and parking are stated separately in the quote.`,
       intro: (name, from) => `${name}: ${from}, VAT included.`,
-      typical: (a, b) => `A typical job in the capital region is ${a}–${b} €, depending on route, timing and waiting.`,
       indicative: 'The final price depends on the route, the timing and any waiting, so we confirm a fixed DriveMe fee in the quote before the drive.',
       toProvider: 'The provider\u2019s own charge, such as the inspection or the service, is paid directly to the provider.',
       ownCosts: 'Any fuel, parking or toll costs are stated separately in the quote.',

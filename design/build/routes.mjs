@@ -9,7 +9,6 @@
 import { LOCALES, DEFAULT_LOCALE } from '../content/site.mjs';
 import { services } from '../content/services.mjs';
 import { home, servicesHub, pricing, howPage, safety, faqPage, terms, contact, booking, blog, about } from '../content/pages.mjs';
-import { offer } from '../content/offer.mjs';
 import { chauffeur } from '../content/chauffeur.mjs';
 
 /** id -> { fi: '/path/', en: '/en/path/' } */
@@ -33,7 +32,6 @@ register('faq', perLocale(faqPage));
 register('terms', perLocale(terms));
 register('contact', perLocale(contact));
 register('booking', perLocale(booking));
-register('offer', perLocale(offer));
 register('blog', perLocale(blog));
 register('about', perLocale(about));
 

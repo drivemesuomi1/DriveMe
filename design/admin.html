@@ -962,7 +962,7 @@
       ['Request type', b.service_type === 'general_move' ? 'Drive my car to another address'
         : b.service_type === 'appointment_run' ? 'Take my car to a service'
         : b.service === 'chauffeur' ? 'Private driver with a car' : ''],
-      ['Booked as', b.service === 'chauffeur' ? (b.hours ? 'Driver for ' + b.hours + ' h' : 'One ride') : ''],
+      ['Booked as', b.hours ? 'Driver for ' + b.hours + ' h' : ''],
       ['Passengers', b.passenger_count ? String(b.passenger_count) : ''],
       ['Luggage', b.luggage ? esc(b.luggage) : ''],
       ['Customer', esc(b.customer_name || '-')],

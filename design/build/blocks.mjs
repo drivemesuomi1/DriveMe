@@ -13,7 +13,7 @@ import {
 } from '../content/site.mjs';
 import { isServiceGated, SERVICE_GATES } from '../api/_lib/gates.js';
 import { byKey } from '../content/services.mjs';
-import { PRODUCTS, SERVICE_PRODUCTS } from '../api/_lib/pricing.js';
+import { listPrice } from '../api/_lib/pricing.js';
 import { esc } from './layout.mjs';
 import { url, serviceUrl } from './routes.mjs';
 
@@ -68,31 +68,20 @@ export const icon = (name) =>
 
 /* ------------------------------------------------------------- helpers */
 
-export const money = (n) => `${n} €`;
+/** 89 as "89 €", or "€89" in English: the way the price list writes it. */
+export const money = (n, locale) => (locale === 'en' ? `€${n}` : `${n} €`);
 
-/** "alkaen 89 €" / "from 89 €", the quote-only wording, or "not yet bookable". */
+/** "alkaen 89 €", "55 €/tunti", the quote-only wording, or "not yet bookable". */
 export function fromPrice(serviceKey, locale) {
-  const productKey = SERVICE_PRODUCTS[serviceKey]?.default;
-  const p = PRODUCTS[productKey];
-  const t = ui[locale];
-  // A passenger service is not sold, so it has no public price at all.
-  if (isServiceGated(serviceKey) || p?.hidden) return words[locale].notBookable;
-  if (!p || p.quote) return words[locale].fixedQuote;
-  if (p.unit === 'hour') return `${money(p.from)}/h`;
-  return `${t.priceFrom} ${money(p.from)}`;
+  if (isServiceGated(serviceKey)) return words[locale].notBookable;
+  const p = listPrice(serviceKey);
+  if (!p) return words[locale].fixedQuote;
+  if (p.per === 'hour') return `${money(p.amount, locale)}/${{ fi: 'tunti', en: 'hour', sv: 'h' }[locale]}`;
+  return `${p.from ? `${ui[locale].priceFrom} ` : ''}${money(p.amount, locale)}`;
 }
 
-/** The numeric starting price, or null for quote-only and unsold products (schema.org). */
-export function priceValue(serviceKey) {
-  const p = PRODUCTS[SERVICE_PRODUCTS[serviceKey]?.default];
-  return p && !p.quote && !p.hidden && !isServiceGated(serviceKey) ? p.from : null;
-}
-
-/** The typical price range [low, high] for a service, when the price list publishes one. */
-export function typicalRange(serviceKey) {
-  const p = PRODUCTS[SERVICE_PRODUCTS[serviceKey]?.default];
-  return p && p.typical && !p.hidden ? p.typical : null;
-}
+/** The list price of a sold service ({ amount, from, per }), or null. */
+export const priceValue = (serviceKey) => (isServiceGated(serviceKey) ? null : listPrice(serviceKey));
 
 export function isGated(service) {
   return isServiceGated(service.key);
@@ -196,6 +185,18 @@ export function table(head, rows, note) {
   </table></div>${note ? `<p class="table-note">${esc(note)}</p>` : ''}`;
 }
 
+/**
+ * A two-column price list: the service and what it costs. It has no minimum
+ * width, so it reads on a phone without scrolling sideways. `notes` are
+ * [label, sentence] pairs printed under it.
+ */
+export function priceListTable({ head, rows, notes = [] }) {
+  return `<table class="price-list">
+    <thead><tr>${head.map((h) => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map(([name, price]) => `<tr><th scope="row">${esc(name)}</th><td>${esc(price)}</td></tr>`).join('')}</tbody>
+  </table>${notes.map(([label, body]) => `<p class="price-note"><strong>${esc(label)}</strong> ${esc(body)}</p>`).join('')}`;
+}
+
 export function priceTable(head, rows, note) {
   return `<div class="table-scroll"><table>
     <thead><tr>${head.map((h) => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead>
@@ -249,12 +250,12 @@ const GATE_COPY = {
     passengerTransport: {
       title: 'Matkustajakuljetus asiakkaan omalla autolla',
       open: 'Traficomin mukaan kaupallinen henkilöiden kuljettaminen henkilöautolla edellyttää taksiliikennelupaa, kuljettajalta taksinkuljettajan ajolupaa ja ajoneuvolta rekisteröintiä luvanvaraiseen käyttöön. Emme markkinoi kuljettajapalvelua käytettävissä olevana ennen kirjallista vahvistusta siitä, miten tämä koskee ajoa asiakkaan omalla autolla.',
-      cleared: 'Saimme syyskuussa 2026 kirjallisen vahvistuksen siitä, miten matkustajakuljetus asiakkaan omalla autolla on järjestettävä, ja oma kuljettaja -palvelu on sen jälkeen ollut tilattavissa. Jokainen matka sovitaan ja hinnoitellaan erikseen.',
+      cleared: 'Saimme syyskuussa 2026 kirjallisen vahvistuksen siitä, miten matkustajakuljetus asiakkaan omalla autolla on järjestettävä, ja oma kuljettaja -palvelu on sen jälkeen ollut tilattavissa. Jokainen matka sovitaan erikseen, ja vahvistamme kiinteän hinnan ennen ajoa.',
     },
     chauffeurSupply: {
       title: 'Auto kuljettajalla - kaluston ja luvan varmistus',
       open: 'Palvelussa auto tulee meiltä, ei asiakkaalta. Ennen kuin avaamme sen, varmistamme auton tai kumppanin, todellisen matkustaja- ja matkatavarakapasiteetin, kuljettajien saatavuuden, palvelua koskevat luvat, vakuutuksen ja matkustajapalvelun ehdot. Emme julkaise kuvia tai esimerkkihintoja ennen kuin ne pitävät paikkansa.',
-      cleared: 'Auto kuljettajalla -palvelu on avattu: auton tai kumppanin saatavuus, kapasiteetti, kuljettajat, luvat, vakuutus ja matkustajapalvelun ehdot on varmistettu. Jokainen matka hinnoitellaan erikseen tuntien, alueen ja kaluston mukaan.',
+      cleared: 'Auto kuljettajalla -palvelu on avattu: auton tai kumppanin saatavuus, kapasiteetti, kuljettajat, luvat, vakuutus ja matkustajapalvelun ehdot on varmistettu. Hinnat ovat hinnastossa, ja vahvistamme kiinteän hinnan kirjallisesti ennen matkaa.',
     },
     custodyInsurance: {
       title: 'Vakuutus asiakkaan autolle DriveMen hallussa',
@@ -276,12 +277,12 @@ const GATE_COPY = {
     passengerTransport: {
       title: 'Passenger transport in the customer\u2019s own car',
       open: 'Traficom states that commercial passenger transport by passenger car requires a taxi transport licence, a taxi driving licence for the driver, and a vehicle registered for licensed operation. We do not market the driver service as available before written confirmation of how this applies to driving the customer\u2019s own car.',
-      cleared: 'In September 2026 we received written confirmation of how passenger transport in the customer\u2019s own car has to be arranged, and the personal driver service has been available since. Every journey is agreed and quoted individually.',
+      cleared: 'In September 2026 we received written confirmation of how passenger transport in the customer\u2019s own car has to be arranged, and the personal driver service has been available since. Every journey is agreed individually, and we confirm a fixed price before the drive.',
     },
     chauffeurSupply: {
       title: 'Chauffeur with a vehicle - supply and permissions',
       open: 'In this service the vehicle comes from us rather than from the customer. Before we open it we confirm the vehicle or the partner supplying it, the real passenger and luggage capacity, driver availability, the permissions that apply, insurance for that service and the passenger terms. We publish no photographs and no example prices until they are true.',
-      cleared: 'The chauffeur service is open: vehicle or partner supply, capacity, drivers, permissions, insurance and passenger terms are confirmed. Every journey is quoted individually from the hours, the area and the vehicle.',
+      cleared: 'The chauffeur service is open: vehicle or partner supply, capacity, drivers, permissions, insurance and passenger terms are confirmed. Prices are in the price list, and we confirm a fixed price in writing before the trip.',
     },
     custodyInsurance: {
       title: 'Insurance for customers\u2019 vehicles in DriveMe custody',
@@ -303,12 +304,12 @@ const GATE_COPY = {
     passengerTransport: {
       title: 'Persontransport i kundens egen bil',
       open: 'Enligt Traficom kräver kommersiell persontransport med personbil taxitrafiktillstånd, taxiförarlegitimation för föraren och att fordonet är registrerat för tillståndspliktig användning. Vi marknadsför inte förartjänsten som tillgänglig innan vi skriftligt har bekräftat hur detta gäller körning i kundens egen bil.',
-      cleared: 'I september 2026 fick vi en skriftlig bekräftelse på hur persontransport i kundens egen bil ska ordnas, och tjänsten personlig förare har varit bokningsbar sedan dess. Varje resa avtalas och prissätts separat.',
+      cleared: 'I september 2026 fick vi en skriftlig bekräftelse på hur persontransport i kundens egen bil ska ordnas, och tjänsten personlig förare har varit bokningsbar sedan dess. Varje resa avtalas separat.',
     },
     chauffeurSupply: {
       title: 'Bil med chaufför - fordon och tillstånd',
       open: 'I den här tjänsten kommer bilen från oss, inte från kunden. Innan vi öppnar den säkerställer vi bilen eller partnern, den verkliga passagerar- och bagagekapaciteten, förarnas tillgänglighet, de tillstånd som gäller, försäkringen för tjänsten och villkoren för persontransport. Vi publicerar inga bilder eller exempelpriser förrän de stämmer.',
-      cleared: 'Tjänsten bil med chaufför är öppen: fordon eller partner, kapacitet, förare, tillstånd, försäkring och villkor för persontransport är bekräftade. Varje resa prissätts separat utifrån timmar, område och fordon.',
+      cleared: 'Tjänsten bil med chaufför är öppen: fordon eller partner, kapacitet, förare, tillstånd, försäkring och villkor för persontransport är bekräftade.',
     },
     custodyInsurance: {
       title: 'Försäkring för kundens bil i DriveMes vård',
@@ -413,10 +414,7 @@ export function relatedLinks(keys, locale, title) {
   const t = ui[locale];
   const cards = keys.map((k) => {
     const photo = `/assets/service-heroes/card/${serviceHeroImages[k]}`;
-    const product = PRODUCTS[SERVICE_PRODUCTS[k]?.default];
-    const price = !product || product.quote || product.hidden
-      ? words[locale].fixedQuote
-      : fromPrice(k, locale);
+    const price = fromPrice(k, locale);
     return `<li><a class="rel-card" href="${serviceUrl(k, locale)}">
       <img src="${photo}-720.jpg" srcset="${photo}-720.jpg 720w, ${photo}-1280.jpg 1280w"
            sizes="(max-width: 600px) 100vw, (max-width: 1000px) 50vw, 340px"
@@ -444,13 +442,16 @@ export function renderBlock(block, locale) {
 
   switch (block.type) {
     case 'prose':
-      return wrap(`<div class="prose">${block.body.map((p) => `<p>${esc(p)}</p>`).join('')}</div>`);
+      return wrap(`<div class="prose">${block.body.map((p) => `<p>${esc(p)}</p>`).join('')}</div>${block.cta
+        ? `<p class="sec-cta"><a class="btn btn-primary" href="${block.cta.href}">${esc(block.cta.label)}</a></p>` : ''}`);
     case 'list':
       return wrap(tickList(block.items, block.variant || 'plain', block.note, { two: block.two }));
     case 'steps':
       return wrap(stepsList(block.items, { rows: block.rows, two: block.two }));
     case 'table':
       return wrap(table(block.head, block.rows, block.note));
+    case 'priceList':
+      return wrap(`<p class="prose">${esc(block.intro)}</p>${priceListTable(block)}`);
     case 'priceTable':
       return wrap(priceTable(block.head, block.rows, block.note));
     case 'faq':

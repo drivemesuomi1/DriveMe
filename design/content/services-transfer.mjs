@@ -309,7 +309,7 @@ export const transferServices = [
       nav: 'Huoltosiirto',
       short: 'Huoltosiirto',
       title: 'Auto huoltoon ja katsastukseen – huoltosiirto | DriveMe',
-      description: `Viemme autosi huoltoon, katsastukseen, renkaanvaihtoon tai pesuun ja takaisin pääkaupunkiseudulla. Alkaen ${PRODUCTS.serviceRun.from} €, katsastusajo alkaen ${PRODUCTS.inspection.from} €.`,
+      description: `Viemme autosi huoltoon, katsastukseen, renkaanvaihtoon tai pesuun ja takaisin pääkaupunkiseudulla. Katsastus- tai huoltokäynti ${PRODUCTS.inspection.from} €.`,
       h1: 'Huoltosiirto – autosi huoltoon tai katsastukseen ja takaisin',
       lead: 'DriveMe noutaa ajokuntoisen auton sovitusta osoitteesta, vie sen valitsemaanne huoltopisteeseen ja palauttaa sen sovitusti. Palvelu sopii yritysten kalustolle ja korjaamojen asiakkaille sekä yksityisille auton omistajille.',
       destinations: [
@@ -344,8 +344,8 @@ export const transferServices = [
       ],
       boundary: 'DriveMe vastaa siirrosta, dokumentoinnista ja sovitusta aikataulusta. Varauksesta, työn sisällöstä ja sen maksamisesta vastaa tilaaja suoraan palveluntarjoajalle. Kuljettaja ei hyväksy lisätöitä.',
       faq: [
-        { q: 'Voiko DriveMe viedä autoni katsastukseen?', a: `Kyllä. Varaat katsastusajan itse, ja kuljettaja noutaa auton, vie sen katsastusasemalle ja tuo sen takaisin. Katsastusajo, jossa kuljettaja odottaa asemalla, on alkaen ${PRODUCTS.inspection.from} € ja sisältää ${WAITING.waitReturnIncludedMinutes} minuuttia odotusta. Katsastusmaksun maksat suoraan katsastusasemalle.` },
-        { q: 'Paljonko auton vienti huoltoon maksaa?', a: `Nouto, vienti huoltoon ja palautus erillisenä ajona on alkaen ${PRODUCTS.serviceRun.from} € (tyypillisesti ${PRODUCTS.serviceRun.typical[0]}–${PRODUCTS.serviceRun.typical[1]} €) pääkaupunkiseudulla arkipäivisin. Hinnat sisältävät arvonlisäveron, ja vahvistamme kiinteän hinnan ennen ajoa.` },
+        { q: 'Voiko DriveMe viedä autoni katsastukseen?', a: `Kyllä. Varaat katsastusajan itse, ja kuljettaja noutaa auton, vie sen katsastusasemalle ja tuo sen takaisin. Katsastuskäynti, jossa kuljettaja odottaa asemalla, maksaa ${PRODUCTS.inspection.from} € ja sisältää enintään ${WAITING.waitReturnIncludedMinutes} minuuttia odotusta. Katsastusmaksun maksat suoraan katsastusasemalle.` },
+        { q: 'Paljonko auton vienti huoltoon maksaa?', a: `Huoltokäynti, jossa kuljettaja odottaa enintään ${WAITING.waitReturnIncludedMinutes} minuuttia ja tuo auton takaisin, maksaa ${PRODUCTS.waitReturn.from} €. Jos auto haetaan myöhemmin erillisellä ajolla, hinta on alkaen ${PRODUCTS.serviceRun.from} €. Hinnat koskevat pääkaupunkiseutua. Hinnat sisältävät arvonlisäveron, ja vahvistamme kiinteän hinnan ennen ajoa.` },
         { q: 'Pitääkö aika olla varattuna etukäteen?', a: 'Kyllä. Tilaaja varaa huolto-, katsastus- tai muun ajan ja ilmoittaa meille palveluntarjoajan, ajan ja mahdollisen varausnumeron.' },
         { q: 'Mihin kaikkiin palveluihin siirto sopii?', a: 'Siirto voidaan sopia huoltoon, katsastukseen, renkaanvaihtoon, pesuun, lasikorjaukseen tai muuhun varattuun autopalveluun. DriveMe hoitaa ajon, työn tekee valitsemanne palveluntarjoaja.' },
         { q: 'Mitä tapahtuu, jos huolto viivästyy?', a: 'Palautus ajetaan erillisenä ajona, kun palveluntarjoaja vahvistaa auton olevan valmis. Huoltopisteellä vietetty aika ilman kuljettajaa ei ole kuljettajan odotusta eikä sitä veloiteta odotuksena.' },
@@ -357,7 +357,7 @@ export const transferServices = [
       nav: 'Service transfer',
       short: 'Service transfer',
       title: 'Car to the service or inspection and back | DriveMe',
-      description: `We take your car to the service, inspection, tyre change or wash and back in the Helsinki capital region. From ${PRODUCTS.serviceRun.from} €, inspection run from ${PRODUCTS.inspection.from} €.`,
+      description: `We take your car to the service, inspection, tyre change or wash and back in the Helsinki capital region. Inspection or service visit €${PRODUCTS.inspection.from}.`,
       h1: 'Service transfer — your car to the service or inspection and back',
       lead: 'DriveMe collects a roadworthy car from the agreed address, takes it to the service point you choose and returns it as agreed. It suits company fleets, workshop customers and private owners alike.',
       destinations: [
@@ -392,8 +392,8 @@ export const transferServices = [
       ],
       boundary: 'DriveMe is responsible for the transfer, the documentation and the agreed schedule. The booking, the content of the work and paying for it stay between the customer and the provider. The driver approves no extra work.',
       faq: [
-        { q: 'Can DriveMe take my car to the inspection?', a: `Yes. You book the inspection slot, and the driver collects the car, takes it to the station and brings it back. An inspection run where the driver waits at the station is from ${PRODUCTS.inspection.from} € and includes ${WAITING.waitReturnIncludedMinutes} minutes of waiting. You pay the inspection fee directly to the station.` },
-        { q: 'How much does a service run cost?', a: `Collection, the drive to the service and a separate return is from ${PRODUCTS.serviceRun.from} € (typically ${PRODUCTS.serviceRun.typical[0]}–${PRODUCTS.serviceRun.typical[1]} €) inside the capital region on weekdays. Prices include VAT, and we confirm a fixed price before the drive.` },
+        { q: 'Can DriveMe take my car to the inspection?', a: `Yes. You book the inspection slot, and the driver collects the car, takes it to the station and brings it back. An inspection visit where the driver waits at the station is €${PRODUCTS.inspection.from} and includes up to ${WAITING.waitReturnIncludedMinutes} minutes of waiting. You pay the inspection fee directly to the station.` },
+        { q: 'How much does a service run cost?', a: `A service visit where the driver waits up to ${WAITING.waitReturnIncludedMinutes} minutes and brings the car back is €${PRODUCTS.waitReturn.from}. If the car is collected later on a separate drive, the price is from €${PRODUCTS.serviceRun.from}. Prices are for the Helsinki area. Prices include VAT, and we confirm a fixed price before the drive.` },
         { q: 'Does the appointment have to be booked in advance?', a: 'Yes. You book the service, inspection or other appointment and tell us the provider, the time and any booking reference.' },
         { q: 'Which services does this cover?', a: 'A transfer can be agreed to a service, an inspection, a tyre change, a wash, glass repair or any other booked car service. DriveMe does the driving; your chosen provider does the work.' },
         { q: 'What happens if the workshop runs late?', a: 'The return is dispatched as a separate drive once the provider confirms the car is ready. Time the car spends at the provider without a driver is not driver waiting and is not charged as such.' },

@@ -177,6 +177,21 @@
       "source": "/sv/offert",
       "destination": "/sv/begar-offert/",
       "permanent": true
+    },
+    {
+      "source": "/uuden-asiakkaan-etu",
+      "destination": "/hinnasto/",
+      "permanent": true
+    },
+    {
+      "source": "/en/new-customer-offer",
+      "destination": "/en/pricing/",
+      "permanent": true
+    },
+    {
+      "source": "/sv/nykundserbjudande",
+      "destination": "/sv/priser/",
+      "permanent": true
     }
   ],
   "headers": [

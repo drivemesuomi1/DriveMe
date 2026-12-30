@@ -65,7 +65,7 @@ export const ui = {
   finalCta: 'En förare för din bil, *när du inte hinner själv*',
   priceFrom: 'från',
   vatNote: 'Priserna inkluderar moms.',
-  fromScope: 'Från-priset gäller en flytt inom huvudstadsregionen på en vardag. Längre rutter, kvälls- och helgkörningar samt väntetid prissätts i offerten.',
+  fromScope: 'Från-priset gäller inom huvudstadsregionen. Längre rutter, natt-, söndags- och helgdagskörningar samt extra väntetid prissätts i offerten.',
   thirdParty: 'Tjänsteleverantörens avgifter ingår inte i priset utan betalas direkt till leverantören.',
   onThisPage: 'På den här sidan',
   allServices: 'Alla tjänster',
@@ -128,8 +128,8 @@ export const statusModel = [
 
 export const cancellation = [
   'Avgiftsfri avbokning minst 24 timmar före den bekräftade upphämtningen.',
-  'Mindre än 24 timmar före upphämtningen: 50 % av DriveMe-arvodet.',
-  'Efter att föraren åkt, eller om kunden eller leverantören inte är på plats: grundavgiften samt den tid, parkering och resa som uppstått, upp till det tak som anges i villkoren.',
+  'Mindre än 24 timmar före upphämtningen: 50 % av priset.',
+  'Efter att föraren åkt, eller om kunden eller leverantören inte är på plats: hela priset.',
   'Tredje partens avbokningsavgifter regleras alltid av kundens separata avtal med den leverantören.',
 ];
 
@@ -190,9 +190,8 @@ export const words = {
   getInTouch: 'Kontakt',
   information: 'Information',
   /** Query-string names the request form understands in this language. */
-  params: { source: 'kalla', service: 'tjanst', pickup: 'hamtning', date: 'datum', type: 'typ', offer: 'erbjudande' },
+  params: { source: 'kalla', service: 'tjanst', pickup: 'hamtning', date: 'datum', type: 'typ' },
   typeValues: { move: 'flytt', service: 'service', journey: 'resa' },
-  typicalShort: (a, b) => `Vanligtvis ${a}–${b} €`,
   safetyPoints: [
     'Tidsstämplade bilder vid upphämtning och retur',
     'Mätarställning och bränsle- eller laddningsnivå antecknas',
@@ -203,7 +202,6 @@ export const words = {
     gated: (name) => `${name} går inte att boka ännu, så vi publicerar inget pris för tjänsten.`,
     journey: (name) => `${name}: fast offert. Priset bildas av rutten, resans längd, antalet passagerare och förarens returresa, och vi bekräftar det före resan. Bränsle, laddning, vägavgifter och parkering anges separat i offerten.`,
     intro: (name, from) => `${name}: ${from}. Priset inkluderar moms.`,
-    typical: (a, b) => `Ett typiskt uppdrag i huvudstadsregionen kostar ${a}–${b} € beroende på rutt, tidpunkt och väntetid.`,
     indicative: 'Det slutliga priset beror på rutten, tidpunkten och eventuell väntetid, så vi bekräftar ett fast DriveMe-pris i offerten före körningen.',
     toProvider: 'Leverantörens egen avgift, till exempel besiktningen eller servicen, betalar du direkt till leverantören.',
     ownCosts: 'Eventuella kostnader för bränsle, parkering och vägavgifter anges separat i offerten.',

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 import {
   quote, premiumsFor, productFor, servicesOfType,
-  PRODUCTS, WAITING, PREMIUMS, CANCELLATION, SERVICE_PRODUCTS,
+  PRODUCTS, CHAUFFEUR, OWN_DRIVER, COMPANY, listPrice, WAITING, PREMIUMS, CANCELLATION, SERVICE_PRODUCTS,
 } from '../api/_lib/pricing.js';
 
 /* A Tuesday and a Saturday at 10:00 Helsinki time, expressed in UTC so the
@@ -11,18 +11,25 @@ import {
    September (EEST), so 07:00Z is 10:00 local. */
 const TUE_10 = new Date('2026-09-08T07:00:00Z');
 const SAT_10 = new Date('2026-09-12T07:00:00Z');
+const SUN_10 = new Date('2026-09-13T07:00:00Z');
 const TUE_23 = new Date('2026-09-08T20:00:00Z');   // 23:00 local
 const XMAS_10 = new Date('2026-12-25T08:00:00Z');  // 10:00 local, UTC+2 in winter
 const WEEK_EARLIER = new Date('2026-09-01T07:00:00Z');
 
-test('the published starting prices are the Driver First pricing test', () => {
+test('the prices are the owner\'s list of 30 December 2026', () => {
   assert.equal(PRODUCTS.oneWay.from, 89);
-  assert.deepEqual(PRODUCTS.oneWay.typical, [99, 129]);
+  assert.equal(PRODUCTS.inspection.from, 129);
+  assert.equal(PRODUCTS.waitReturn.from, 129);
   assert.equal(PRODUCTS.serviceRun.from, 149);
   assert.equal(PRODUCTS.pickupReturn.from, 149);
-  assert.deepEqual(PRODUCTS.serviceRun.typical, [149, 199]);
-  assert.equal(PRODUCTS.inspection.from, 169);
-  assert.equal(PRODUCTS.handover.from, 99);
+  const { toAirport, fromAirport, singleTripFrom, hour, minHours, day, porvooFrom, tampereTurkuFrom, kmPerHour, extraKm, waitFee, waitUnitMinutes } = CHAUFFEUR;
+  assert.deepEqual([toAirport, fromAirport, singleTripFrom, hour, minHours, day, porvooFrom, tampereTurkuFrom, kmPerHour, extraKm, waitFee, waitUnitMinutes],
+    [99, 119, 89, 79, 3, 590, 149, 390, 20, '1.50', 20, 15]);
+  assert.deepEqual(OWN_DRIVER, { homeFrom: 119, hour: 55, minHours: 3 });
+  assert.deepEqual([WAITING.unitFee, WAITING.unitMinutes, WAITING.waitReturnIncludedMinutes], [25, 30, 60]);
+  assert.deepEqual(COMPANY, { minTrips: 5, discountPct: 10 });
+  assert.deepEqual(PREMIUMS, { night: { pct: 25, fromHour: 22, toHour: 6 }, sunday: { pct: 25 }, publicHoliday: { pct: 25 } });
+  assert.equal(listPrice('chauffeur'), null);
 });
 
 test('journeys are quoted per route; car moves have a starting price', () => {
@@ -49,7 +56,7 @@ test('a standard run is priced from the published starting price', () => {
   const q = quote({ product: 'waitReturn', when: TUE_10, now: WEEK_EARLIER });
   assert.equal(q.quoteOnly, false);
   assert.equal(q.from, PRODUCTS.waitReturn.from);
-  assert.equal(q.total, 169);
+  assert.equal(q.total, 129);
   assert.equal(q.indicative, true);
 });
 
@@ -109,14 +116,14 @@ test('a journey is quoted by hand, whatever else the request carries', () => {
   assert.deepEqual(q.lines, [], 'no premium or waiting line on a quoted journey');
 });
 
-test('waiting is free up to the included allowance, then billed in 30-minute units', () => {
-  const inside = quote({ product: 'serviceRun', waitMinutes: WAITING.includedMinutes, when: TUE_10, now: WEEK_EARLIER });
-  assert.equal(inside.total, PRODUCTS.serviceRun.from);
+test('waiting beyond the included hour costs 25 € for each started 30 minutes', () => {
+  const inside = quote({ product: 'waitReturn', waitMinutes: 60, when: TUE_10, now: WEEK_EARLIER });
+  assert.equal(inside.total, PRODUCTS.waitReturn.from);
 
-  const over = quote({ product: 'serviceRun', waitMinutes: WAITING.includedMinutes + 10, when: TUE_10, now: WEEK_EARLIER });
+  const over = quote({ product: 'waitReturn', waitMinutes: 70, when: TUE_10, now: WEEK_EARLIER });
   const waitLine = over.lines.find((l) => l.key === 'waiting');
   assert.equal(waitLine.minutes, 30, 'part of a unit bills the whole unit');
-  assert.equal(waitLine.amount, 17.5);
+  assert.equal(waitLine.amount, 25);
 });
 
 test('wait-and-return and the inspection run include a full hour of waiting', () => {
@@ -127,28 +134,24 @@ test('wait-and-return and the inspection run include a full hour of waiting', ()
   }
 });
 
-test('night, weekend, holiday and urgency are recognised as premiums', () => {
+test('night, Sunday and public holidays cost more; Saturday and short notice do not', () => {
   assert.deepEqual(premiumsFor(TUE_23, WEEK_EARLIER).map((p) => p.key), ['night']);
-  assert.deepEqual(premiumsFor(SAT_10, WEEK_EARLIER).map((p) => p.key), ['weekend']);
+  assert.deepEqual(premiumsFor(SAT_10), []);
+  assert.deepEqual(premiumsFor(SUN_10).map((p) => p.key), ['sunday']);
   assert.deepEqual(premiumsFor(XMAS_10, WEEK_EARLIER).map((p) => p.key), ['publicHoliday']);
 
-  // Fixed instants, not Date.now(): a job two hours from "now" is also a night
-  // job when the suite runs after 20:00, and only the highest premium survives.
-  const TUE_14 = new Date('2026-09-08T11:00:00Z');        // Tue 14:00 local
-  const FOUR_HOURS_EARLIER = new Date('2026-09-08T07:00:00Z');
-  assert.deepEqual(premiumsFor(TUE_14, FOUR_HOURS_EARLIER).map((p) => p.key), ['urgent']);
-  assert.deepEqual(premiumsFor(TUE_14, WEEK_EARLIER), [], 'a booked-ahead weekday daytime job carries no premium');
+  assert.deepEqual(premiumsFor(TUE_10), []);
 });
 
 test('premiums do not stack — only the highest single one is charged', () => {
-  // A Saturday night is both weekend and night; the customer pays one premium.
-  const satNight = new Date('2026-09-12T20:00:00Z');  // Sat 23:00 local
-  const applied = premiumsFor(satNight, WEEK_EARLIER);
+  // A Sunday night is both; the customer pays once.
+  const sunNight = new Date('2026-09-13T20:00:00Z');  // Sun 23:00 local
+  const applied = premiumsFor(sunNight, WEEK_EARLIER);
   assert.equal(applied.length, 1);
   assert.equal(applied[0].key, 'night');
   assert.equal(applied[0].pct, PREMIUMS.night.pct);
 
-  const q = quote({ product: 'serviceRun', when: satNight, now: WEEK_EARLIER });
+  const q = quote({ product: 'serviceRun', when: sunNight, now: WEEK_EARLIER });
   const premiumLines = q.lines.filter((l) => l.key === 'premium');
   assert.equal(premiumLines.length, 1);
   const base = PRODUCTS.serviceRun.from;
@@ -168,6 +171,7 @@ test('the premium applies after waiting, so it is a premium on the whole job', (
 test('cancellation terms match what the pages publish', () => {
   assert.equal(CANCELLATION.freeBeforeHours, 24);
   assert.equal(CANCELLATION.lateFeePct, 50);
+  assert.equal(CANCELLATION.afterDispatchPct, 100);
 });
 
 test('every product either has a starting price or is explicitly quote-only', () => {

@@ -5,11 +5,13 @@
  * (owner's brief, December 2026), section 3. The page texts are FINAL COPY:
  * do not reword them here. The rules that came with them:
  *
- *  - No prices. The owner has not confirmed any.
+ *  - Prices come from content/price-list.mjs (owner's list, 30 December 2026)
+ *    and stay out of the Service structured data.
  *  - The car is arranged to order. Never write that DriveMe owns a car or a
  *    fleet, and name no brand, model or year.
  *  - No customer names, years in business, "24/7", "vakuutettu" / "insured".
- *  - No photograph of a car or driver until the owner sends one.
+ *  - The photographs are licensed stock (content/chauffeur-photos.md), used for
+ *    mood: they show no brand, and nothing may present them as DriveMe's car.
  *
  * Finnish and English only: there is no Swedish text, and none is to be
  * machine-translated. That is why this is not in content/services.mjs, where
@@ -18,6 +20,8 @@
  *
  * A `links` entry turns its text (first occurrence in the answer) into a link.
  */
+
+import { CHAUFFEUR as C } from '../api/_lib/pricing.js';
 
 const PHONE = '+358 50 357 2836';
 
@@ -67,7 +71,7 @@ export const chauffeur = {
         a: 'Kyllä. Järjestämme matkaa varten premium-luokan auton ja kuljettajan. Jos haluat matkustaa omalla autollasi, valitse Oma kuljettaja.',
         links: [{ text: 'Oma kuljettaja', href: '/oma-kuljettaja/' }],
       },
-      { q: 'Paljonko yksityiskuljettaja maksaa?', a: 'Teemme jokaisesta matkasta kiinteän tarjouksen. Kerro reitti, aika ja matkustajien määrä, niin saat hinnan ennen varausta.' },
+      { q: 'Paljonko yksityiskuljettaja maksaa?', a: `Lentokenttäkuljetus maksaa ${C.toAirport} € kentälle ja ${C.fromAirport} € kentältä. Kuljettaja ja auto tunneiksi maksaa ${C.hour} €/tunti, vähintään ${C.minHours} tuntia. Hinnat sisältävät arvonlisäveron. Saat kiinteän hinnan kirjallisesti ennen matkaa.` },
       { q: 'Voiko kuljettajan varata koko päiväksi?', a: 'Kyllä. Kerro päivän aikataulu ja osoitteet, niin hinnoittelemme päivän kokonaisuutena.' },
       { q: 'Voinko varata kuljetuksen toiselle henkilölle?', a: 'Kyllä. Anna matkustajan nimi, puhelinnumero ja noutopaikka. Tarjous ja vahvistus tulevat sinulle.' },
       { q: 'Missä palvelu toimii?', a: 'Helsingissä, Espoossa, Vantaalla ja Kauniaisissa. Pidemmistä matkoista teemme erillisen tarjouksen.' },
@@ -121,7 +125,7 @@ export const chauffeur = {
         a: 'Yes. We arrange a premium car and a driver for your trip. If you want to travel in your own car, choose Personal driver.',
         links: [{ text: 'Personal driver', href: '/en/personal-driver/' }],
       },
-      { q: 'How much does a private driver cost?', a: 'We give a fixed quote for every trip. Tell us the route, time and number of passengers, and you will have the price before you book.' },
+      { q: 'How much does a private driver cost?', a: `An airport transfer costs €${C.toAirport} to the airport and €${C.fromAirport} from the airport. A driver and car by the hour costs €${C.hour} per hour, minimum ${C.minHours} hours. Prices include VAT. You get a fixed price in writing before the trip.` },
       { q: 'Can I book a driver for the whole day?', a: 'Yes. Send us the schedule and addresses and we will price the day as a whole.' },
       { q: 'Can I book for someone else?', a: 'Yes. Give us the passenger\'s name, phone number and pickup place. The quote and confirmation come to you.' },
       { q: 'Where do you operate?', a: 'In Helsinki, Espoo, Vantaa and Kauniainen. We quote longer trips separately.' },

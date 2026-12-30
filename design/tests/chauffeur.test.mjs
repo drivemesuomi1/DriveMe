@@ -12,6 +12,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { chauffeur } from '../content/chauffeur.mjs';
+import { priceList } from '../content/price-list.mjs';
 import { articles } from '../content/blog.mjs';
 import { launchGates, awaitingOwner } from '../api/_lib/gates.js';
 
@@ -45,13 +46,25 @@ test('both pages carry the brief\'s title, description, H1 and every paragraph',
   }
 });
 
-test('the pages keep the owner\'s rules: no price, no ownership, no photo, no forbidden claim', async () => {
+test('the pages show the price list, and keep the rest of the owner\'s rules', async () => {
   for (const [l, p] of Object.entries(PAGES)) {
     const main = mainOf(await read(fileOf(p.path)));
     const text = plain(main);
-    assert.equal(/\d\s*€|€\s*\d|\beur\b/i.test(text), false, `${l} shows a price`);
+    // The prices are the list's, row for row, with what they include.
+    for (const s of [...priceList[l].chauffeur.rows.flat(), ...priceList[l].chauffeur.notes.flat(), priceList[l].extra.body]) {
+      assert.ok(text.includes(esc(s)), `${l} lacks: ${s}`);
+    }
+    assert.ok(main.includes(`href="${l === 'fi' ? '/hinnasto/' : '/en/pricing/'}"`), `${l} does not link to the price list`);
     assert.equal(/24\/7|vakuutet|insured|mercedes|bmw|audi|tesla|volvo|\bour (own )?(car|fleet)|oma autokanta/i.test(text), false, `${l} makes a claim the brief forbids`);
-    assert.equal(/<img|<picture|<video/.test(main), false, `${l} shows a picture the owner has not sent`);
+    // Mood photographs only, from the licensed set (content/chauffeur-photos.md),
+    // and never described as DriveMe's car.
+    const imgs = [...main.matchAll(/<img src="([^"]+)"[^>]*alt="([^"]*)"/g)];
+    assert.equal(imgs.length, 3);
+    for (const [, src, alt] of imgs) {
+      assert.match(src, /^\/assets\/chauffeur\//);
+      assert.equal(alt, '');
+      await readFile(join(ROOT, src.slice(1)));
+    }
   }
 });
 
@@ -116,21 +129,18 @@ test('no page still says that DriveMe never brings a car', async () => {
   assert.equal(post.content.split('href="/yksityiskuljettaja/"').length - 1, 2);
 });
 
-test('the quote form asks this service only what it needs', async () => {
+test('the quote form knows this service, and the Swedish one does not', async () => {
   for (const f of ['pyyda-tarjous/index.html', 'en/request-a-quote/index.html']) {
-    const html = await read(f);
-    const group = /<div id="chauffeur-fields" hidden>([\s\S]*?)<div id="move-fields"/.exec(html)[1];
-    for (const id of ['trip_type', 'hours', 'passengers_chauffeur', 'luggage', 'flight_number']) assert.ok(group.includes(`id="${id}"`), `${f} ${id}`);
-    assert.equal(/vehicle_plate|roadworthy|vehicle_details/.test(group), false);
-    assert.match(html, /<option value="chauffeur">/);
+    const cfg = JSON.parse(/<script id="booking-config"[^>]*>([\s\S]*?)<\/script>/.exec(await read(f))[1]);
+    assert.equal(cfg.services.chauffeur.gated, false, f);
   }
 });
 
-test('not cleared by the owner: the safety page still says so, and production will not build', async () => {
-  if (launchGates.chauffeurSupply.confirmed) return;   // the owner has said yes
+test('supply is confirmed, but production will not build before the owner has said yes', async () => {
+  if (launchGates.chauffeurSupply.approved) return;   // the owner has said yes
   assert.deepEqual(awaitingOwner(), ['chauffeurSupply']);
   const safety = await read('turvallisuus/index.html');
-  assert.match(safety, /<h3>Auto kuljettajalla - kaluston ja luvan varmistus <span class="badge">Odottaa vahvistusta<\/span>/);
+  assert.match(safety, /<h3>Auto kuljettajalla - kaluston ja luvan varmistus <span class="badge[^"]*">(?!Odottaa)/);
   const run = await new Promise((resolve) => {
     execFile(process.execPath, ['build/build.mjs'], { cwd: ROOT, env: { ...process.env, CONTEXT: 'production' } },
       (error, stdout, stderr) => resolve({ code: error ? error.code : 0, stderr }));

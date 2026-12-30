@@ -217,12 +217,29 @@ test('a journey records the passengers it is for, a move records none', async ()
   await post(enquiry({ service: 'personalDriver' }));
   assert.equal(rows[0].mode, 'personal_driver');
   assert.equal(rows[0].service_type, 'passenger_journey');
-  // How many travel is asked on the call back; a journey still carries one.
-  assert.equal(rows[0].passenger_count, 1);
+  // The form has no passenger field: the customer writes it in the notes, and
+  // an answer nobody gave is not recorded as one.
+  assert.equal(rows[0].passenger_count, 0);
+  await post(enquiry({ service: 'personalDriver', passenger_count: 2 }));
+  assert.equal(rows[1].passenger_count, 2);
 
   await post(enquiry({ service: 'relocation' }));
-  assert.equal(rows[1].mode, 'vehicle_concierge');
-  assert.equal(rows[1].passenger_count, 0);
+  assert.equal(rows[2].mode, 'vehicle_concierge');
+  assert.equal(rows[2].passenger_count, 0);
+});
+
+test('the six-field form saves what was asked and invents nothing', async () => {
+  const res = await post({
+    language: 'fi', service: 'other', customer_name: 'Testi', customer_email: 'testi@example.com', customer_phone: '0401234567',
+    pickup_location: 'Mannerheimintie 1', destination: 'Lentokenttä', notes: '3.1. klo 9, 2 matkustajaa', lead_source: 'direct',
+  });
+  assert.equal(res.statusCode, 201, JSON.stringify(res.body));
+  assert.equal(rows[0].service, 'other');
+  assert.equal(rows[0].shape ?? null, null);
+  assert.equal(rows[0].return_needed ?? null, null);
+  assert.equal(rows[0].scheduled_for ?? null, null);
+  assert.equal(rows[0].notes.includes('2 matkustajaa'), true);
+  assert.equal(rows[0].manual_review, false, 'the notes hint itself asks for passengers');
 });
 
 test('a car move with a passenger is refused and nothing is saved or sent', async () => {
@@ -367,7 +384,8 @@ test('the private driver with a car: one ride, with luggage and a flight', async
     // Ops: which service, how it is booked, and the flight on its own line.
     const [ops, customer] = mails;
     assert.match(ops.subject, /Private driver with a car/);
-    assert.match(ops.text, /Booked as: One ride/);
+    // Nobody is asked for hours, so without them nothing is claimed.
+    assert.equal(/Booked as/.test(ops.text), false);
     assert.match(ops.text, /Luggage: 3 bags/);
     assert.match(ops.text, /Flight: AY 1331/);
     assert.match(ops.text, /Customer notes: Terminal 2/);

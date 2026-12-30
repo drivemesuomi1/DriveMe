@@ -485,6 +485,24 @@
 # There is no Swedish text for the service, so its draft goes to the Swedish
 # homepage rather than to a missing page.
 [[redirects]]
+  from = "/uuden-asiakkaan-etu/"
+  to = "/hinnasto/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/en/new-customer-offer/"
+  to = "/en/pricing/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/sv/nykundserbjudande/"
+  to = "/sv/priser/"
+  status = 301
+  force = true
+
+[[redirects]]
   from = "/auto-kuljettajalla/"
   to = "/yksityiskuljettaja/"
   status = 301

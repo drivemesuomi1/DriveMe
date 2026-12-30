@@ -11,10 +11,9 @@
  * counsel before the company relies on it.
  */
 
-import { PRODUCTS, WAITING, PREMIUMS } from '../../api/_lib/pricing.js';
+import { PRODUCTS, OWN_DRIVER, WAITING, PREMIUMS } from '../../api/_lib/pricing.js';
 
 const fmt = (n) => `${n} €`;
-const range = (p) => `${p.typical[0]}-${p.typical[1]} €`;
 
 export const home = {
   slug: 'sv',
@@ -207,13 +206,12 @@ export const servicesHub = {
 };
 
 const priceRows = [
-  ['Bilen körd till en annan adress', `från ${fmt(PRODUCTS.oneWay.from)}`, 'En upphämtning och en leverans', `Vanligtvis ${range(PRODUCTS.oneWay)} beroende på rutt och tidpunkt`, '/sv/bilflytt/'],
-  ['Upphämtning och retur senare', `från ${fmt(PRODUCTS.pickupReturn.from)}`, 'Två överenskomna körningar', `Vanligtvis ${range(PRODUCTS.pickupReturn)}; leverantörens tid debiteras inte när föraren har åkt`, '/sv/bilflytt/'],
-  ['Service-, däck- eller tvättkörning', `från ${fmt(PRODUCTS.serviceRun.from)}`, 'Upphämtning, leverans och retur senare', `Vanligtvis ${range(PRODUCTS.serviceRun)}; leverantörens avgifter ingår inte`, '/sv/serviceflytt/'],
-  ['Bilen till besiktning', `från ${fmt(PRODUCTS.inspection.from)}`, `Upphämtning, väntan högst ${WAITING.waitReturnIncludedMinutes} min och retur`, 'Besiktningsavgiften betalas direkt till stationen', '/sv/serviceflytt/#besiktning'],
-  ['Vänta och returnera', `från ${fmt(PRODUCTS.waitReturn.from)}`, `Upphämtning, väntan högst ${WAITING.waitReturnIncludedMinutes} min och retur`, `Därefter ${fmt(WAITING.hourlyRate)}/h i poster om ${WAITING.unitMinutes} minuter`, '/sv/serviceflytt/'],
-  ['Återlämning till bilhandel eller leasingbolag', `från ${fmt(PRODUCTS.handover.from)}`, 'Upphämtning och dokumenterad överlämning', 'Leverantörens avgifter betalar du direkt', '/sv/bilflytt/'],
-  ['Personlig förare för din egen bil', 'Fast offert', 'Förare, överenskommen rutt och tidtabell', 'Priset bildas av rutt, längd, antal passagerare och returresa', '/sv/personlig-forare/'],
+  ['Bilen körd till en annan adress', `från ${fmt(PRODUCTS.oneWay.from)}`, 'En upphämtning och en leverans', 'Beroende på rutt och tidpunkt', '/sv/bilflytt/'],
+  ['Upphämtning och retur senare', `från ${fmt(PRODUCTS.pickupReturn.from)}`, 'Två överenskomna körningar', 'Leverantörens tid debiteras inte när föraren har åkt', '/sv/bilflytt/'],
+  ['Service-, däck- eller tvättkörning', `från ${fmt(PRODUCTS.serviceRun.from)}`, 'Upphämtning, leverans och retur senare', 'Leverantörens avgifter ingår inte', '/sv/serviceflytt/'],
+  ['Bilen till besiktning', fmt(PRODUCTS.inspection.from), `Upphämtning, väntan högst ${WAITING.waitReturnIncludedMinutes} min och retur`, 'Besiktningsavgiften betalas direkt till stationen', '/sv/serviceflytt/#besiktning'],
+  ['Vänta och returnera', fmt(PRODUCTS.waitReturn.from), `Upphämtning, väntan högst ${WAITING.waitReturnIncludedMinutes} min och retur`, `Därefter ${fmt(WAITING.unitFee)} per ${WAITING.unitMinutes} minuter`, '/sv/serviceflytt/'],
+  ['Personlig förare för din egen bil', `${fmt(OWN_DRIVER.hour)}/h`, 'Förare, överenskommen rutt och tidtabell', `Minst ${OWN_DRIVER.minHours} timmar`, '/sv/personlig-forare/'],
   ['Långdistansflytt', 'Fast offert', 'Hämtning i serviceområdet, körning till annan ort i Finland', 'Bränsle, laddning och förarens returresa specificeras', '/sv/bilflytt/'],
   ['Företagskunder', 'Avtalspris', 'Återkommande flyttar, rapportering och fakturering', 'Månatlig minimivolym eller serviceavgift', '/sv/for-foretag/'],
 ];
@@ -221,9 +219,9 @@ const priceRows = [
 export const pricing = {
   slug: 'sv/priser',
   title: 'DriveMes priser | Förartjänster i Helsingfors',
-  description: `DriveMes priser: bilflytt från ${PRODUCTS.oneWay.from} €, service-, däck- eller tvättkörning från ${PRODUCTS.serviceRun.from} €, besiktningskörning från ${PRODUCTS.inspection.from} €. Leverantörens avgifter ingår inte.`,
+  description: `DriveMes priser: bilflytt från ${PRODUCTS.oneWay.from} €, service-, däck- eller tvättkörning från ${PRODUCTS.serviceRun.from} €, besiktningskörning ${PRODUCTS.inspection.from} €. Leverantörens avgifter ingår inte.`,
   h1: 'DriveMes *priser*',
-  lead: 'Priserna inkluderar moms och är från-priser. Begär offert, så får du ett fast pris inom 24 timmar. Resor där du själv åker med prissätts utifrån rutten.',
+  lead: 'Priserna inkluderar moms. Begär offert, så får du ett fast pris inom 24 timmar.',
   blocks: [
     { type: 'priceTable', head: ['Tjänst', 'Pris', 'Innehåller', 'Att notera'], rows: priceRows },
     {
@@ -234,19 +232,17 @@ export const pricing = {
       type: 'list', title: 'Tydligt angivna tillägg', variant: 'plain',
       items: [
         `Nattarbete kl. ${PREMIUMS.night.fromHour}-0${PREMIUMS.night.toHour}: +${PREMIUMS.night.pct} %`,
-        `Veckoslut: +${PREMIUMS.weekend.pct} %`,
+        `Söndag: +${PREMIUMS.sunday.pct} %`,
         `Helgdag: +${PREMIUMS.publicHoliday.pct} %`,
-        `Brådskande beställning mindre än ${PREMIUMS.urgent.withinHours} timmar före upphämtningen: +${PREMIUMS.urgent.pct} %`,
-        'Tilläggen staplas inte: vi debiterar bara ett, det högsta.',
+        'Tilläggen staplas inte: vi debiterar bara ett.',
       ],
       note: 'Tilläggen syns som egna rader i prisuppskattningen innan du skickar förfrågan.',
     },
     {
       type: 'list', title: 'Väntetid', variant: 'plain',
       items: [
-        `Varje överlämning innehåller ${WAITING.includedMinutes} minuters väntetid.`,
         `Besiktningskörningen och "vänta och returnera" innehåller ${WAITING.waitReturnIncludedMinutes} minuter.`,
-        `Därefter debiteras väntetid med ${fmt(WAITING.hourlyRate)}/h i poster om ${WAITING.unitMinutes} minuter.`,
+        `Därefter debiteras väntetid med ${fmt(WAITING.unitFee)} per påbörjade ${WAITING.unitMinutes} minuter.`,
       ],
     },
     {
@@ -392,9 +388,9 @@ export const faqPage = {
     { q: 'Vilket område betjänar ni?', a: 'Helsingfors, Esbo, Vanda och Grankulla. Bilen hämtas alltid i någon av dessa städer. En längre flytt därifrån till annan ort i Finland prissätter vi separat.' },
     { q: 'När är bokningen bindande?', a: 'När vi har bekräftat förare, tid och fast pris. Att skicka formuläret skapar bara en förfrågan.' },
     { q: 'Kan jag åka med i bilen?', a: 'Ja. I tjänsten Personlig förare kör föraren dig och ditt sällskap i din egen bil, till exempel till ett evenemang, arbetsmöten eller flygplatsen. Vid en bilflytt eller serviceflytt åker däremot ingen med.' },
-    { q: 'Hur fungerar avbokning?', a: 'Avgiftsfritt minst 24 timmar före upphämtningen. Under 24 timmar: 50 % av DriveMe-arvodet. Efter att föraren åkt debiterar vi grundavgiften och den tid som gått åt enligt villkoren.' },
+    { q: 'Hur fungerar avbokning?', a: 'Avgiftsfritt minst 24 timmar före upphämtningen. Under 24 timmar: 50 % av DriveMe-arvodet. Efter att föraren åkt debiterar vi hela priset.' },
     { q: 'Kan jag anlita någon som kör min egen bil i Helsingfors?', a: 'Ja. DriveMe ordnar en yrkesförare för din egen bil i Helsingfors, Esbo, Vanda och Grankulla. Föraren kan flytta bilen till en annan adress, köra den till service eller besiktning och tillbaka, eller köra dig och ditt sällskap i din egen bil.' },
-    { q: 'Vad kostar en förare till min bil?', a: `En bilflytt till en annan adress kostar från ${PRODUCTS.oneWay.from} €, en serviceflytt från ${PRODUCTS.serviceRun.from} € och en besiktningskörning från ${PRODUCTS.inspection.from} €. Personlig förare och företagsflyttar prissätts individuellt. Priserna inkluderar moms, och ett fast pris bekräftas alltid före körningen.` },
+    { q: 'Vad kostar en förare till min bil?', a: `En bilflytt till en annan adress kostar från ${PRODUCTS.oneWay.from} €, en serviceflytt från ${PRODUCTS.serviceRun.from} € och en besiktningskörning ${PRODUCTS.inspection.from} €. Personlig förare kostar ${OWN_DRIVER.hour} €/h, minst ${OWN_DRIVER.minHours} timmar. Företagsflyttar prissätts individuellt. Priserna inkluderar moms, och ett fast pris bekräftas alltid före körningen.` },
   ],
 };
 
@@ -458,7 +454,7 @@ export const contact = {
     'Du kan skicka en prisförfrågan med formuläret när som helst.',
     'Vi skickar ett fast pris per e-post inom 24 timmar. Ring om det är brådskande.',
     'Bokningen bekräftas när du godkänner offerten och vi bekräftar förare och tid.',
-    'Tillägg för natt, veckoslut och helgdagar finns i prislistan.',
+    'Tillägget för natt, söndagar och helgdagar finns i prislistan.',
   ],
   areaTitle: 'Serviceområde',
   areaNote: 'Bilen hämtas alltid i dessa städer. En längre flytt till annan ort i Finland prissätter vi separat.',
@@ -522,8 +518,8 @@ export const blog = {
 
 export const booking = {
   slug: 'sv/begar-offert',
-  title: 'Begär offert på en bilflytt | DriveMe',
-  description: 'Skicka en offertförfrågan på ungefär en minut: rutt, tidpunkt, bil och dina kontaktuppgifter. Vi skickar ett fast pris inom 24 timmar.',
-  h1: 'Begär offert *på en bilflytt*',
-  lead: 'Berätta rutten, önskad tidpunkt och bilen, så skickar vi ett fast pris inom 24 timmar. En offertförfrågan bekräftar ännu ingen bokning.',
+  title: 'Begär offert | DriveMe',
+  description: 'Skicka en offertförfrågan på ungefär en minut. Vi skickar ett fast pris inom 24 timmar.',
+  h1: 'Begär offert',
+  lead: 'Vi skickar ett fast pris inom 24 timmar. En offertförfrågan bekräftar ännu ingen bokning.',
 };

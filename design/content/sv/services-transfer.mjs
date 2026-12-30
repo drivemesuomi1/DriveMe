@@ -133,7 +133,7 @@ export const workshopTransfer = {
   nav: 'Serviceflytt',
   short: 'Serviceflytt',
   title: 'Bilen till service eller besiktning – serviceflytt | DriveMe',
-  description: `Vi kör din bil till service, besiktning, däckbyte eller tvätt och tillbaka i huvudstadsregionen. Från ${PRODUCTS.serviceRun.from} €, besiktningskörning från ${PRODUCTS.inspection.from} €.`,
+  description: `Vi kör din bil till service, besiktning, däckbyte eller tvätt och tillbaka i huvudstadsregionen. Från ${PRODUCTS.waitReturn.from} €, besiktningskörning ${PRODUCTS.inspection.from} €.`,
   h1: 'Serviceflytt – din bil till service eller besiktning och tillbaka',
   lead: 'DriveMe hämtar den kördugliga bilen på överenskommen adress, kör den till det serviceställe ni väljer och returnerar den enligt överenskommelse. Tjänsten passar företagens fordon, verkstädernas kunder och privata bilägare.',
   destinations: [
@@ -168,7 +168,7 @@ export const workshopTransfer = {
   ],
   boundary: 'DriveMe ansvarar för flytten, dokumentationen och den överenskomna tidtabellen. Bokningen, arbetets innehåll och betalningen för det sköter beställaren direkt med leverantören. Föraren godkänner inga tilläggsarbeten.',
   faq: [
-    { q: 'Kan DriveMe köra min bil till besiktningen?', a: `Ja. Du bokar besiktningstiden själv, och föraren hämtar bilen, kör den till stationen och tillbaka. En besiktningskörning där föraren väntar på stationen kostar från ${PRODUCTS.inspection.from} € och omfattar ${WAITING.waitReturnIncludedMinutes} minuters väntetid. Besiktningsavgiften betalar du direkt till stationen.` },
+    { q: 'Kan DriveMe köra min bil till besiktningen?', a: `Ja. Du bokar besiktningstiden själv, och föraren hämtar bilen, kör den till stationen och tillbaka. En besiktningskörning där föraren väntar på stationen kostar ${PRODUCTS.inspection.from} € och omfattar högst ${WAITING.waitReturnIncludedMinutes} minuters väntetid. Besiktningsavgiften betalar du direkt till stationen.` },
     { q: 'Måste tiden vara bokad på förhand?', a: 'Ja. Beställaren bokar service-, besiktnings- eller annan tid och meddelar oss leverantör, tidpunkt och eventuellt bokningsnummer.' },
     { q: 'Vilka tjänster passar flytten för?', a: 'Flytten kan avtalas till service, besiktning, däckbyte, tvätt, glasreparation eller annan bokad biltjänst. DriveMe sköter körningen, arbetet utför den leverantör ni valt.' },
     { q: 'Vad händer om servicen blir försenad?', a: 'Returen körs som en separat körning när leverantören bekräftar att bilen är klar. Tid som bilen står hos leverantören utan förare är ingen förarväntan och debiteras inte som sådan.' },

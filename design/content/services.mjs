@@ -22,6 +22,7 @@
  *   'business'  - B2B, lead form rather than instant checkout
  */
 
+import { OWN_DRIVER } from '../api/_lib/pricing.js';
 import { transferServices } from './services-transfer.mjs';
 import { chauffeur } from './chauffeur.mjs';
 
@@ -182,8 +183,8 @@ export const services = [
       faq: [
         { q: 'Ajaako kuljettaja omaa autoani vai teidän autoanne?', a: 'Omaa autoasi. Se on palvelun ydin: tuttu auto, omat lastenistuimet ja tavarat, ei siirtymistä vieraaseen autoon.' },
         { q: 'Onko palvelu jo saatavilla?', a: 'Kyllä. Kuljettaja omalle autollesi on varattavissa, ja hinta vahvistetaan reitin ja keston mukaan ennen ajoa.' },
-        { q: 'Onko tunneille minimiä?', a: 'Suositeltu minimi on kaksi tuntia. Kerromme hinnan ja minimin varauksen yhteydessä.' },
-        { q: 'Paljonko oma kuljettaja maksaa?', a: 'Hinta lasketaan jokaiselle ajolle erikseen aikataulun, reitin ja keston mukaan, ja saat kiinteän hinnan ennen ajoa. Pysäköinti, tiemaksut ja auton polttoaine tai lataus eivät sisälly, ellei tarjouksessa toisin sanota.' },
+        { q: 'Onko tunneille minimiä?', a: `Kyllä, vähintään ${OWN_DRIVER.minHours} tuntia.` },
+        { q: 'Paljonko oma kuljettaja maksaa?', a: `Oma kuljettaja tunneiksi maksaa ${OWN_DRIVER.hour} €/tunti, vähintään ${OWN_DRIVER.minHours} tuntia. Kuljettaja kotiin juhlista tai illalliselta omalla autollasi maksaa alkaen ${OWN_DRIVER.homeFrom} €. Hinnat sisältävät arvonlisäveron, ja saat kiinteän hinnan ennen ajoa. Pysäköinti, tiemaksut ja auton polttoaine tai lataus eivät sisälly, ellei tarjouksessa toisin sanota.` },
         { q: 'Miten varaan kuljettajan omalle autolleni?', a: 'Lähetä tarjouspyyntö lomakkeella tai soita. Kerro aikataulu, nouto-osoite, pysähdykset ja kohde. Lähetämme kiinteän hinnan 24 tunnin kuluessa, ja varaus vahvistuu, kun hyväksyt tarjouksen.' },
         { q: 'Kuljetatteko lapsen yksin?', a: 'Emme. Ilman saattajaa matkustavan lapsen kuljetus on suljettu palvelun ulkopuolelle.' },
       ],
@@ -225,8 +226,8 @@ export const services = [
       faq: [
         { q: 'Does the driver use my car or yours?', a: 'Yours. That is the point of the service: a familiar car, your own child seats and belongings, no transfer into a strange vehicle.' },
         { q: 'Is the service available now?', a: 'Yes. A driver for your own car can be booked, and the price is confirmed from the route and duration before the drive.' },
-        { q: 'Is there an hourly minimum?', a: 'The recommended minimum is two hours. We state the price and minimum with your booking.' },
-        { q: 'How much does a personal driver cost?', a: 'Each booking is priced from its schedule, route and duration, and you get a fixed price before the drive. Parking, tolls and the car’s fuel or charging are not included unless the quote says so.' },
+        { q: 'Is there an hourly minimum?', a: `Yes, the minimum is ${OWN_DRIVER.minHours} hours.` },
+        { q: 'How much does a personal driver cost?', a: `A personal driver by the hour is €${OWN_DRIVER.hour}/hour, minimum ${OWN_DRIVER.minHours} hours. A driver home from a party or dinner in your own car is from €${OWN_DRIVER.homeFrom}. Prices include VAT, and you get a fixed price before the drive. Parking, tolls and the car’s fuel or charging are not included unless the quote says so.` },
         { q: 'How do I book a driver for my own car?', a: 'Send a quote request through the form or call us. Tell us the schedule, pickup address, stops and destination. We send a fixed price within 24 hours, and the booking is confirmed when you accept the quote.' },
         { q: 'Do you transport a child alone?', a: 'No. Unaccompanied child transport is excluded from the service.' },
       ],

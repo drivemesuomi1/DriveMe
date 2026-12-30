@@ -167,7 +167,9 @@ const PAY_LABEL = {
 export function customerConfirmation(booking, base, lang) {
   const L = COPY[lang] || COPY.fi;
   const ref = booking.id.slice(0, 8).toUpperCase();
-  const withCar = booking.service === 'chauffeur';
+  // An enquiry that names no service may well be a ride with our car, so it
+  // gets the neutral wording too: nothing about keys or workshops.
+  const withCar = booking.service === 'chauffeur' || booking.service === 'other';
   const next = (withCar && L.nextChauffeur) || L.next;
   const third = withCar ? null : L.third;
   const type = serviceLabel(booking, lang)
@@ -275,7 +277,7 @@ export function bookingAlert(booking, base) {
     ['Pickup', booking.pickup_location],
     ['Destination', booking.destination],
     ['Passengers', booking.passenger_count ? String(booking.passenger_count) : null],
-    ['Booked as', booking.service === 'chauffeur' ? (booking.hours ? 'Driver for ' + booking.hours + ' h' : 'One ride') : null],
+    ['Booked as', booking.hours ? 'Driver for ' + booking.hours + ' h' : null],
     ['Luggage', booking.luggage],
     ['✈ Flight', flightOf(booking)],
     ['Stops', booking.extra_stops],

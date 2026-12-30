@@ -7,7 +7,8 @@
  *   statusRail | ackList | gateList
  */
 
-import { PRODUCTS, WAITING, PREMIUMS, CANCELLATION } from '../api/_lib/pricing.js';
+import { PRODUCTS, CHAUFFEUR, OWN_DRIVER, WAITING, CANCELLATION } from '../api/_lib/pricing.js';
+import { priceList } from './price-list.mjs';
 
 const fmt = (n) => `${n} €`;
 
@@ -430,132 +431,46 @@ export const servicesHub = {
 /* -------------------------------------------------------------------------
  * Pricing (§5)
  * ---------------------------------------------------------------------- */
-const range = (p) => `${p.typical[0]}-${p.typical[1]} €`;
-
-// Passenger products are not sold, so they are not in the price list.
-const priceRowsFi = [
-  ['Auton siirto toiseen osoitteeseen', `alkaen ${fmt(PRODUCTS.oneWay.from)}`, 'Yksi nouto ja yksi toimitus', `Tyypillisesti ${range(PRODUCTS.oneWay)} reitin ja ajankohdan mukaan`, '/auton-siirtopalvelu/'],
-  ['Nouto ja palautus myöhemmin', `alkaen ${fmt(PRODUCTS.pickupReturn.from)}`, 'Kaksi sovittua siirtoa', `Tyypillisesti ${range(PRODUCTS.pickupReturn)}; palveluntarjoajan aikaa ei veloiteta, kun kuljettaja on lähtenyt`, '/auton-siirtopalvelu/'],
-  ['Huolto-, rengas- tai pesuajo', `alkaen ${fmt(PRODUCTS.serviceRun.from)}`, 'Nouto, toimitus ja palautus myöhemmin', `Tyypillisesti ${range(PRODUCTS.serviceRun)}; palveluntarjoajan maksut eivät sisälly`, '/huoltosiirto/'],
-  ['Auton vienti katsastukseen', `alkaen ${fmt(PRODUCTS.inspection.from)}`, `Nouto, odotus enintään ${WAITING.waitReturnIncludedMinutes} min ja palautus`, 'Katsastusmaksu maksetaan suoraan asemalle', '/huoltosiirto/#katsastus'],
-  ['Odota ja palauta', `alkaen ${fmt(PRODUCTS.waitReturn.from)}`, `Nouto, odotus enintään ${WAITING.waitReturnIncludedMinutes} min ja palautus`, `Sen jälkeen ${fmt(WAITING.hourlyRate)}/h ${WAITING.unitMinutes} minuutin erissä`, '/huoltosiirto/'],
-  ['Palautus autoliikkeeseen tai leasingyhtiölle', `alkaen ${fmt(PRODUCTS.handover.from)}`, 'Nouto ja dokumentoitu luovutus', 'Palveluntarjoajan veloitukset maksat suoraan', '/auton-siirtopalvelu/'],
-  ['Oma kuljettaja omalle autollesi', 'Kiinteä tarjous', 'Kuljettaja, sovittu reitti ja aikataulu', 'Hinta muodostuu reitistä, kestosta, matkustajamäärästä ja paluusta', '/oma-kuljettaja/'],
-  ['Pitkän matkan siirto', 'Kiinteä tarjous', 'Nouto palvelualueelta, ajo muualle Suomeen', 'Polttoaine, lataus ja kuljettajan paluu eritellään', '/auton-siirtopalvelu/'],
-  ['Yritysasiakkaat', 'Sopimushinta', 'Toistuvat siirrot, raportointi ja laskutus', 'Kuukausittainen vähimmäismäärä tai palvelumaksu', '/yrityksille/'],
-];
-
-const priceRowsEn = [
-  ['Car moved to another address', `from ${fmt(PRODUCTS.oneWay.from)}`, 'One collection and one delivery', `Typically ${range(PRODUCTS.oneWay)} depending on route and timing`, '/en/vehicle-relocation/'],
-  ['Pickup and later return', `from ${fmt(PRODUCTS.pickupReturn.from)}`, 'Two scheduled movements', `Typically ${range(PRODUCTS.pickupReturn)}; provider time is not billed once the driver has left`, '/en/vehicle-relocation/'],
-  ['Workshop, tyre or wash run', `from ${fmt(PRODUCTS.serviceRun.from)}`, 'Collection, delivery and later return', `Typically ${range(PRODUCTS.serviceRun)}; provider charges excluded`, '/en/service-transfer/'],
-  ['Vehicle inspection run', `from ${fmt(PRODUCTS.inspection.from)}`, `Collection, up to ${WAITING.waitReturnIncludedMinutes} min wait, return`, 'The inspection fee is paid directly to the station', '/en/service-transfer/#inspection'],
-  ['Wait and return', `from ${fmt(PRODUCTS.waitReturn.from)}`, `Collection, up to ${WAITING.waitReturnIncludedMinutes} min wait, return`, `Then ${fmt(WAITING.hourlyRate)}/h in ${WAITING.unitMinutes}-minute units`, '/en/service-transfer/'],
-  ['Dealer or lease handover', `from ${fmt(PRODUCTS.handover.from)}`, 'Collection and documented handover', 'Provider charges are settled directly', '/en/vehicle-relocation/'],
-  ['A personal driver for your own car', 'Fixed quote', 'A driver, the agreed route and schedule', 'Priced from the route, duration, passengers and return leg', '/en/personal-driver/'],
-  ['Long-distance relocation', 'Fixed quote', 'Collected in the service area, driven elsewhere in Finland', 'Fuel, charging and the driver’s return stated explicitly', '/en/vehicle-relocation/'],
-  ['Corporate fleet', 'Contract pricing', 'Recurring moves, reporting and invoicing', 'Minimum monthly volume or service fee', '/en/for-companies/'],
-];
+// The rows, the notes and the figures live in content/price-list.mjs, where the
+// private-driver page and the own-car page read them too.
+const priceListPage = {
+  fi: {
+    h1: 'Hinnasto',
+    lead: priceList.fi.lead,
+    actions: true,
+  },
+  en: {
+    h1: 'Prices',
+    lead: priceList.en.lead,
+    actions: true,
+  },
+};
 
 export const pricing = {
   fi: {
     slug: 'hinnasto',
     title: 'DriveMe hinnasto | Kuljettajapalvelut Helsingissä',
-    description: `DriveMen hinnat: auton siirto alkaen ${PRODUCTS.oneWay.from} €, huolto-, rengas- tai pesuajo alkaen ${PRODUCTS.serviceRun.from} €, katsastusajo alkaen ${PRODUCTS.inspection.from} €. Palveluntarjoajan maksut eivät sisälly.`,
-    h1: 'DriveMe *hinnasto*',
-    lead: 'Yrityssiirrot hinnoitellaan reitin, aikataulun ja siirtomäärän mukaan. Saat kiinteän tarjouksen ennen ajoa. Yksittäiset siirrot ja huoltosiirrot noudattavat alla julkaistua hinnastoa, ja hinnat sisältävät arvonlisäveron.',
+    description: `Yksityiskuljettaja ja auto lentokentälle ${CHAUFFEUR.toAirport} €, auton siirto alkaen ${PRODUCTS.oneWay.from} €, katsastuskäynti ${PRODUCTS.inspection.from} €. Hinnat sisältävät arvonlisäveron.`,
+    ...priceListPage.fi,
     blocks: [
-      {
-        type: 'priceTable',
-        head: ['Palvelu', 'Hinta', 'Sisältää', 'Huomioitavaa'],
-        rows: priceRowsFi,
-      },
-      {
-        type: 'callout', tone: 'info', title: 'Mistä hinta muodostuu',
-        body: 'Hinta lasketaan lähtömaksusta, kuljettajan ajasta, tukiauton ajasta, reitin kilometreistä, odotetusta odotuksesta, pysäköinnistä ja tiemaksuista sekä mahdollisesta ajankohtalisästä. Emme pyydä sinua laskemaan kilometrejä minkään rajan ulkopuolelta: annat osoitteet ja ajan, me annamme yhden hinnan.',
-      },
-      {
-        type: 'list', title: 'Selkeästi kerrotut lisät', variant: 'plain',
-        items: [
-          `Yötyö klo ${PREMIUMS.night.fromHour}-${String(PREMIUMS.night.toHour).padStart(2, '0')}: +${PREMIUMS.night.pct} %`,
-          `Viikonloppu: +${PREMIUMS.weekend.pct} %`,
-          `Arkipyhä: +${PREMIUMS.publicHoliday.pct} %`,
-          `Kiireellinen tilaus alle ${PREMIUMS.urgent.withinHours} tuntia ennen noutoa: +${PREMIUMS.urgent.pct} %`,
-          'Lisät eivät kertaudu: veloitamme vain yhden, korkeimman lisän.',
-        ],
-        note: 'Mahdollinen lisä eritellään omana rivinään tarjouksessa, jonka lähetämme sinulle.',
-      },
-      {
-        type: 'list', title: 'Odotus', variant: 'plain',
-        items: [
-          `Jokaiseen luovutukseen sisältyy ${WAITING.includedMinutes} minuuttia odotusta.`,
-          `Katsastusajoon ja "Odota ja palauta" -ajoon sisältyy ${WAITING.waitReturnIncludedMinutes} minuuttia.`,
-          `Sen jälkeen odotus veloitetaan ${fmt(WAITING.hourlyRate)}/h ${WAITING.unitMinutes} minuutin erissä.`,
-        ],
-      },
-      {
-        type: 'list', title: 'Mikä ei sisälly hintaan', variant: 'cross',
-        items: [
-          'Katsastus-, huolto-, korjaus-, rengas-, pesu- ja detailing-maksut',
-          'Polttoaine, lataus, pysäköinti ja tiemaksut, ellei tarjouksessa toisin sanota',
-          'Kolmannen osapuolen peruutus- tai käsittelymaksut',
-          'Hinaus, lavettikuljetus tai auton säilytys',
-        ],
-        note: 'Kolmannen osapuolen palvelut maksat suoraan valitsemallesi palveluntarjoajalle.',
-      },
-      { type: 'cancellation', title: 'Peruutusehdot', id: 'peruutus' },
-      {
-        type: 'callout', tone: 'warn', title: 'Miksi emme näytä valmista loppusummaa',
-        body: 'Reitti, luovutusaika ja odotus vaikuttavat todelliseen kustannukseen, eikä lomake voi tietää niitä puolestasi. Julkaisemme siksi alkaen-hinnat tällä sivulla ja lähetämme kiinteän hinnan tarjouksessa. Emme veloita enempää kuin vahvistettu hinta ilman erikseen sovittua muutosta.',
-      },
+      { type: 'priceList', id: 'yksityiskuljettaja', ...priceList.fi.chauffeur, head: priceList.fi.head },
+      { type: 'priceList', id: 'oma-auto', ...priceList.fi.ownCar, head: priceList.fi.head },
+      { type: 'prose', title: priceList.fi.extra.title, body: [priceList.fi.extra.body] },
+      { type: 'prose', title: priceList.fi.companies.title, body: [priceList.fi.companies.body], cta: { href: '/pyyda-tarjous/?palvelu=business', label: priceList.fi.companies.cta } },
+      { type: 'prose', title: priceList.fi.cancellation.title, id: 'peruutus', body: [priceList.fi.cancellation.sentences.join(' ')] },
     ],
   },
   en: {
     slug: 'en/pricing',
     title: 'DriveMe pricing | Driver services in Helsinki',
-    description: `DriveMe prices: a car moved to another address from ${PRODUCTS.oneWay.from} €, workshop, tyre or wash run from ${PRODUCTS.serviceRun.from} €, inspection run from ${PRODUCTS.inspection.from} €. Provider charges are not included.`,
-    h1: 'DriveMe *pricing*',
-    lead: 'Prices include Finnish VAT and are starting prices. Ask for a quote and you get a fixed price within 24 hours. Journeys where you travel in the car are quoted per route.',
+    description: `Private driver with a car to the airport €${CHAUFFEUR.toAirport}, car transfer from €${PRODUCTS.oneWay.from}, vehicle inspection visit €${PRODUCTS.inspection.from}. All prices include VAT.`,
+    ...priceListPage.en,
     blocks: [
-      { type: 'priceTable', head: ['Service', 'Price', 'Includes', 'Notes'], rows: priceRowsEn },
-      {
-        type: 'callout', tone: 'info', title: 'How the price is formed',
-        body: 'From the dispatch fee, driver time, support-vehicle time, route kilometres, expected waiting, parking and tolls, plus any timing premium. We never ask you to calculate kilometres outside a boundary: you give the addresses and the time, we give one price.',
-      },
-      {
-        type: 'list', title: 'Clearly disclosed premiums', variant: 'plain',
-        items: [
-          `Night work ${PREMIUMS.night.fromHour}:00-0${PREMIUMS.night.toHour}:00: +${PREMIUMS.night.pct}%`,
-          `Weekend: +${PREMIUMS.weekend.pct}%`,
-          `Public holiday: +${PREMIUMS.publicHoliday.pct}%`,
-          `Urgent request under ${PREMIUMS.urgent.withinHours} hours before pickup: +${PREMIUMS.urgent.pct}%`,
-          'Premiums do not stack: only the single highest one is charged.',
-        ],
-        note: 'Premiums appear as separate lines in the estimate before you send the request.',
-      },
-      {
-        type: 'list', title: 'Waiting', variant: 'plain',
-        items: [
-          `Every handover includes ${WAITING.includedMinutes} minutes of waiting.`,
-          `Inspection runs and "wait and return" include ${WAITING.waitReturnIncludedMinutes} minutes.`,
-          `Beyond that, waiting is ${fmt(WAITING.hourlyRate)}/h in ${WAITING.unitMinutes}-minute units.`,
-        ],
-      },
-      {
-        type: 'list', title: 'What the price does not include', variant: 'cross',
-        items: [
-          'Inspection, maintenance, repair, tyre, wash and detailing charges',
-          'Fuel, charging, parking and tolls unless the quote says otherwise',
-          'Third-party cancellation or handling fees',
-          'Towing, trailer transport or vehicle storage',
-        ],
-        note: 'Third-party services are paid directly to the provider you choose.',
-      },
-      { type: 'cancellation', title: 'Cancellation', id: 'cancellation' },
-      {
-        type: 'callout', tone: 'warn', title: 'Why we do not show a finished total',
-        body: 'Route, handover time and waiting all move the real cost, and a form cannot know them for you. So we publish starting prices on this page and send a fixed fee in the quote. We do not charge more than the confirmed fee without a separately agreed change.',
-      },
+      { type: 'priceList', id: 'private-driver', ...priceList.en.chauffeur, head: priceList.en.head },
+      { type: 'priceList', id: 'own-car', ...priceList.en.ownCar, head: priceList.en.head },
+      { type: 'prose', title: priceList.en.extra.title, body: [priceList.en.extra.body] },
+      { type: 'prose', title: priceList.en.companies.title, body: [priceList.en.companies.body], cta: { href: '/en/request-a-quote/?service=business', label: priceList.en.companies.cta } },
+      { type: 'prose', title: priceList.en.cancellation.title, id: 'cancellation', body: [priceList.en.cancellation.sentences.join(' ')] },
     ],
   },
 };
@@ -806,10 +721,10 @@ export const faqPage = {
       { q: 'Millä alueella toimitte?', a: 'Helsingissä, Espoossa, Vantaalla ja Kauniaisissa. Auto noudetaan aina näiltä alueilta. Pidemmän siirron sieltä muualle Suomeen hinnoittelemme erikseen.' },
       { q: 'Milloin varaus on sitova?', a: 'Kun olemme vahvistaneet kuljettajan, ajan ja kiinteän hinnan. Lomakkeen lähettäminen luo vasta pyynnön.' },
       { q: 'Voinko matkustaa auton mukana?', a: 'Kyllä. Oma kuljettaja -palvelussa kuljettaja ajaa sinut ja matkaseurueesi omalla autollasi, esimerkiksi tapahtumaan, työpäivän tapaamisiin tai lentoasemalle. Auton siirroissa ja huoltosiirroissa taas kukaan ei matkusta autossa.' },
-      { q: 'Miten peruutus toimii?', a: 'Maksuton vähintään 24 tuntia ennen noutoa. Alle 24 tuntia: 50 % DriveMe-palkkiosta. Kuljettajan lähdön jälkeen veloitamme perusmaksun ja toteutuneen ajan ehtojen mukaisesti.' },
+      { q: 'Miten peruutus toimii?', a: priceList.fi.cancellation.sentences.join(' ') },
       { q: 'Voinko palkata kuljettajan ajamaan omaa autoani Helsingissä?', a: 'Kyllä. DriveMe tuo ammattikuljettajan, joka ajaa omaa autoasi Helsingissä, Espoossa, Vantaalla ja Kauniaisissa. Kuljettaja voi siirtää auton toiseen osoitteeseen, viedä sen huoltoon tai katsastukseen ja takaisin, tai ajaa sinut ja seurueesi perille omalla autollasi. Jos tarvitset myös auton, valitse yksityiskuljettaja ja premium-auto.', links: [{ text: 'yksityiskuljettaja ja premium-auto', href: '/yksityiskuljettaja/' }] },
-      { q: 'Paljonko kuljettajapalvelu maksaa?', a: `Auton siirto toiseen osoitteeseen alkaen ${PRODUCTS.oneWay.from} €, huoltosiirto alkaen ${PRODUCTS.serviceRun.from} € ja katsastusajo alkaen ${PRODUCTS.inspection.from} €. Oma kuljettaja ja yritysten siirrot hinnoitellaan tapauskohtaisesti. Hinnat sisältävät arvonlisäveron, ja kiinteä hinta vahvistetaan aina ennen ajoa.` },
-      { q: 'Voiko joku viedä autoni katsastukseen puolestani?', a: `Kyllä. Varaat katsastusajan, ja DriveMen kuljettaja noutaa auton, vie sen asemalle ja tuo takaisin. Katsastusajo on alkaen ${PRODUCTS.inspection.from} € ja sisältää ${WAITING.waitReturnIncludedMinutes} minuuttia odotusta; katsastusmaksun maksat suoraan asemalle.` },
+      { q: 'Paljonko kuljettajapalvelu maksaa?', a: `Auton siirto toiseen osoitteeseen alkaen ${PRODUCTS.oneWay.from} €, auto huoltoon ja myöhemmin takaisin alkaen ${PRODUCTS.serviceRun.from} € ja katsastuskäynti ${PRODUCTS.inspection.from} €. Oma kuljettaja tunneiksi maksaa ${OWN_DRIVER.hour} €/tunti, vähintään ${OWN_DRIVER.minHours} tuntia. Yritysten siirrot hinnoitellaan tapauskohtaisesti. Hinnat sisältävät arvonlisäveron, ja kiinteä hinta vahvistetaan aina ennen ajoa.` },
+      { q: 'Voiko joku viedä autoni katsastukseen puolestani?', a: `Kyllä. Varaat katsastusajan, ja DriveMen kuljettaja noutaa auton, vie sen asemalle ja tuo takaisin. Katsastuskäynti maksaa ${PRODUCTS.inspection.from} € ja sisältää enintään ${WAITING.waitReturnIncludedMinutes} minuuttia odotusta; katsastusmaksun maksat suoraan asemalle.` },
       { q: 'Miten varaan kuljettajan?', a: 'Lähetä tarjouspyyntö lomakkeella (noin minuutti) tai soita +358 50 357 2836. Lähetämme kiinteän hinnan 24 tunnin kuluessa. Varaus on vahvistettu, kun hyväksyt tarjouksen ja vahvistamme kuljettajan ja ajan.' },
     ],
   },
@@ -832,10 +747,10 @@ export const faqPage = {
       { q: 'Where do you operate?', a: 'In Helsinki, Espoo, Vantaa and Kauniainen. The car is always collected in one of these cities. A longer move from there to elsewhere in Finland is priced separately.' },
       { q: 'When is a booking binding?', a: 'When we have confirmed the driver, the time and the fixed fee. Submitting the form only creates a request.' },
       { q: 'Can I travel with the car?', a: 'Yes. With the personal driver service a driver takes you and your passengers in your own car, for example to an event, business meetings or the airport. On a vehicle transfer or service run, nobody travels in the car.' },
-      { q: 'How does cancellation work?', a: 'Free at least 24 hours before pickup. Under 24 hours: 50% of the DriveMe fee. After driver dispatch we charge the base fee and incurred time under the terms.' },
+      { q: 'How does cancellation work?', a: priceList.en.cancellation.sentences.join(' ') },
       { q: 'Can I hire someone to drive my own car in Helsinki?', a: 'Yes. DriveMe provides a professional driver for your own car in Helsinki, Espoo, Vantaa and Kauniainen. The driver can move the car to another address, take it to the service or inspection and back, or drive you and your passengers in your own car. If you need a car too, choose our private driver with a premium car.', links: [{ text: 'private driver with a premium car', href: '/en/chauffeur-service/' }] },
-      { q: 'How much does a driver for my car cost?', a: `A car moved to another address is from ${PRODUCTS.oneWay.from} €, a service transfer from ${PRODUCTS.serviceRun.from} € and an inspection run from ${PRODUCTS.inspection.from} €. A personal driver and business transfers are quoted individually. Prices include VAT, and a fixed price is always confirmed before the drive.` },
-      { q: 'Can someone take my car to the inspection for me?', a: `Yes. You book the inspection slot, and a DriveMe driver collects the car, takes it to the station and brings it back. An inspection run is from ${PRODUCTS.inspection.from} € and includes ${WAITING.waitReturnIncludedMinutes} minutes of waiting; you pay the inspection fee directly to the station.` },
+      { q: 'How much does a driver for my car cost?', a: `A car moved to another address is from €${PRODUCTS.oneWay.from}, a car taken to the garage and back later from €${PRODUCTS.serviceRun.from} and an inspection visit €${PRODUCTS.inspection.from}. A personal driver by the hour is €${OWN_DRIVER.hour}/hour, minimum ${OWN_DRIVER.minHours} hours. Business transfers are quoted individually. Prices include VAT, and a fixed price is always confirmed before the drive.` },
+      { q: 'Can someone take my car to the inspection for me?', a: `Yes. You book the inspection slot, and a DriveMe driver collects the car, takes it to the station and brings it back. An inspection visit is €${PRODUCTS.inspection.from} and includes up to ${WAITING.waitReturnIncludedMinutes} minutes of waiting; you pay the inspection fee directly to the station.` },
       { q: 'How do I book a driver?', a: 'Send a quote request through the form (about a minute) or call +358 50 357 2836. We send a fixed price within 24 hours. The booking is confirmed when you accept the quote and we confirm the driver and the time.' },
     ],
   },
@@ -960,7 +875,7 @@ export const contact = {
       'Hintapyynnön voi jättää lomakkeella milloin tahansa.',
       'Lähetämme kiinteän hinnan sähköpostiin 24 tunnin kuluessa. Kiireellisissä asioissa soita.',
       'Varaus vahvistuu, kun hyväksyt tarjouksen ja vahvistamme kuljettajan ja ajan.',
-      'Yön, viikonlopun ja arkipyhän lisät on kerrottu hinnastossa.',
+      'Yön, sunnuntain ja pyhäpäivien lisä on kerrottu hinnastossa.',
     ],
     areaTitle: 'Palvelualue',
     areaNote: 'Auto noudetaan aina näiltä alueilta. Pidemmän siirron muualle Suomeen hinnoittelemme erikseen.',
@@ -979,7 +894,7 @@ export const contact = {
       'You can send a price request with the form at any time.',
       'We email a fixed price within 24 hours. For anything urgent, call.',
       'The booking is confirmed when you accept the quote and we confirm the driver and the time.',
-      'Night, weekend and public-holiday premiums are listed in the price list.',
+      'The night, Sunday and public-holiday charge is in the price list.',
     ],
     areaTitle: 'Service area',
     areaNote: 'The car is always collected in these cities. A longer move elsewhere in Finland is priced separately.',
@@ -1110,17 +1025,17 @@ export const blog = {
 export const booking = {
   fi: {
     slug: 'pyyda-tarjous',
-    title: 'Pyydä tarjous auton siirrosta | DriveMe',
-    description: 'Jätä tarjouspyyntö noin minuutissa: reitti, ajankohta, auto ja yhteystiedot. Lähetämme kiinteän hinnan 24 tunnin kuluessa.',
-    h1: 'Pyydä tarjous *auton siirrosta*',
-    lead: 'Kerro reitti, toivottu ajankohta ja auto, niin lähetämme kiinteän hinnan 24 tunnin kuluessa. Tarjouspyyntö ei vielä vahvista varausta.',
+    title: 'Pyydä tarjous | DriveMe',
+    description: 'Jätä tarjouspyyntö noin minuutissa. Lähetämme kiinteän hinnan 24 tunnin kuluessa.',
+    h1: 'Pyydä tarjous',
+    lead: 'Lähetämme kiinteän hinnan 24 tunnin kuluessa. Tarjouspyyntö ei vielä vahvista varausta.',
   },
   en: {
     slug: 'en/request-a-quote',
-    title: 'Request a quote for a car transfer | DriveMe',
-    description: 'Send a quote request in about a minute: route, timing, vehicle and your details. We send a fixed price within 24 hours.',
-    h1: 'Request a quote *for a car transfer*',
-    lead: 'Tell us the route, the timing you want and the car, and we send a fixed price within 24 hours. An enquiry does not confirm a booking yet.',
+    title: 'Book Now | DriveMe',
+    description: 'Send your request in about a minute. We send a fixed price within 24 hours.',
+    h1: 'Book Now',
+    lead: 'We send a fixed price within 24 hours. An enquiry does not confirm a booking yet.',
   },
 };
 

@@ -10,6 +10,7 @@
  * customer keeps the agreement with the provider.
  */
 
+import { OWN_DRIVER } from '../../api/_lib/pricing.js';
 export const relocation = {
   slug: 'bilflytt',
   nav: 'Bilflytt',
@@ -90,8 +91,8 @@ export const personalDriver = {
   faq: [
     { q: 'Kör föraren min bil eller er bil?', a: 'Din egen. Det är kärnan i tjänsten: en bekant bil, egna bilbarnstolar och egna saker, utan att byta till ett främmande fordon.' },
     { q: 'Är tjänsten tillgänglig nu?', a: 'Ja. En förare för din egen bil går att boka, och priset bekräftas utifrån rutt och längd före körningen.' },
-    { q: 'Finns det ett minimiantal timmar?', a: 'Vi rekommenderar minst två timmar. Vi uppger priset och minimitiden i samband med bokningen.' },
-    { q: 'Vad kostar en personlig förare?', a: 'Varje körning prissätts utifrån tidtabell, rutt och längd, och du får ett fast pris före körningen. Parkering, vägavgifter och bilens bränsle eller laddning ingår inte om inte offerten säger annat.' },
+    { q: 'Finns det ett minimiantal timmar?', a: `Ja, minst ${OWN_DRIVER.minHours} timmar.` },
+    { q: 'Vad kostar en personlig förare?', a: `Personlig förare kostar ${OWN_DRIVER.hour} €/h, minst ${OWN_DRIVER.minHours} timmar, och du får ett fast pris före körningen. Parkering, vägavgifter och bilens bränsle eller laddning ingår inte om inte offerten säger annat.` },
     { q: 'Hur bokar jag en förare till min egen bil?', a: 'Skicka en offertförfrågan via formuläret eller ring oss. Berätta tidtabell, upphämtningsadress, stopp och mål. Vi skickar ett fast pris inom 24 timmar, och bokningen bekräftas när du godkänner offerten.' },
     { q: 'Transporterar ni ett barn ensamt?', a: 'Nej. Transport av barn utan medföljande vuxen ingår inte i tjänsten.' },
   ],

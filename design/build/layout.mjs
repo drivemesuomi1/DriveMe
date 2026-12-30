@@ -11,9 +11,8 @@
 import { ORIGIN, brand, nav, headerNav, ui, words, footer as footerContent, menuGroups, LOCALES } from '../content/site.mjs';
 import { byKey, services } from '../content/services.mjs';
 import { isServiceGated } from '../api/_lib/gates.js';
-import { SERVICE_PRODUCTS, PRODUCTS, servicesOfType } from '../api/_lib/pricing.js';
+import { listPrice, servicesOfType } from '../api/_lib/pricing.js';
 import { routes, url, serviceUrl } from './routes.mjs';
-import { offer, OFFER, offerExpired } from '../content/offer.mjs';
 
 export const esc = (s) => String(s ?? '')
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -59,7 +58,7 @@ export function page(o) {
   const schema = [organizationSchema(), ...(o.schema || [])];
 
   return `<!DOCTYPE html>
-<html lang="${o.locale}"${showPromo(o.id) ? ' class="has-promo"' : ''}>
+<html lang="${o.locale}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -90,7 +89,7 @@ ${canonical ? `<meta property="og:url" content="${esc(canonical)}">` : ''}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,400&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/site.css?v=7">
+<link rel="stylesheet" href="/assets/site.css?v=8">
 ${o.noindex ? '<meta name="robots" content="noindex,follow">\n' : ''}${o.headExtra || ''}
 <script type="application/ld+json">
 ${JSON.stringify(schema.length === 1 ? schema[0] : schema, null, 0)}
@@ -106,7 +105,7 @@ ${footer(o.locale)}
 ${/* Not on the request page itself: there the floating CTA points at the page
       the visitor is already reading, competing with the form's own submit. */
   o.id === 'booking' ? '' : `<a class="btn btn-accent float-cta" id="float-cta" href="${o.floatCta ? o.floatCta.href : t.bookHref}">${esc(o.floatCta ? o.floatCta.label : t.requestPrice)} <span class="arrow" aria-hidden="true">→</span></a>`}
-<script src="/assets/site.js?v=5" defer></script>
+<script src="/assets/site.js?v=6" defer></script>
 <!-- Speculation Rules: prefetch a same-site page when the visitor starts to
      reach for its link (moderate = hover or pointer-down), so the next page
      paints sooner. Prefetch only - never prerender - so no script runs, no
@@ -142,7 +141,7 @@ function header(locale, navKey, id, langTargets) {
   // English blog page, not to the front page).
   const per = langTargets || routes[id] || routes.home;
 
-  return `${promoBar(locale, id)}<div class="topbar">
+  return `<div class="topbar">
   <div class="wrap topbar-inner">
     <p class="topbar-note">${esc(words[locale].cities.join(' · '))}</p>
     <div class="topbar-links">
@@ -185,33 +184,6 @@ function header(locale, navKey, id, langTargets) {
 </header>
 <div class="nav-backdrop" id="nav-backdrop" hidden></div>
 <div class="lang-hint" id="lang-hint" hidden></div>`;
-}
-
-/**
- * The campaign strip above the header. One line, the whole of it a link to
- * the offer page, on every page except the offer page itself.
- *
- * It expires on its own, twice over: a build after the end date leaves it out
- * altogether, and `data-until` lets site.js hide it on a page still sitting in
- * a CDN cache. A discount that outlives its end date is a promise the business
- * has to honour or explain.
- */
-/** Does this page carry the strip? The offer page does not advertise itself. */
-const showPromo = (id) => id !== 'offer' && !offerExpired();
-
-function promoBar(locale, id) {
-  if (!showPromo(id)) return '';
-  const c = offer[locale].bar;
-  return `<a class="promo-bar" href="${url('offer', locale)}" data-until="${OFFER.endsAt}">
-  <span class="wrap promo-inner">
-    <span class="promo-lead">${esc(c.lead)}</span>
-    <span class="promo-dot" aria-hidden="true"></span>
-    <span class="promo-text">${esc(c.text)}</span>
-    <span class="promo-more"><span class="promo-more-label">${esc(c.more)}</span><span class="arrow" aria-hidden="true">→</span></span>
-  </span>
-  <span class="promo-sheen" aria-hidden="true"></span>
-</a>
-`;
 }
 
 /* Small flags, drawn rather than typed: the flag emoji the brief uses render
@@ -445,7 +417,7 @@ export function organizationSchema() {
       itemListElement: [byKey.chauffeur, ...services]
         .filter((s) => !isServiceGated(s.key) && s.key !== 'business')
         .map((s) => {
-          const product = PRODUCTS[SERVICE_PRODUCTS[s.key]?.default];
+          const p = listPrice(s.key);
           const offer = {
             '@type': 'Offer',
             itemOffered: {
@@ -456,14 +428,9 @@ export function organizationSchema() {
             },
           };
           // A quote-only service publishes no figure, here or anywhere else.
-          if (product && !product.quote && !product.hidden) {
+          if (p) {
             offer.priceCurrency = 'EUR';
-            offer.priceSpecification = {
-              '@type': 'PriceSpecification',
-              priceCurrency: 'EUR',
-              minPrice: product.from,
-              valueAddedTaxIncluded: true,
-            };
+            offer.priceSpecification = priceSpecification(p);
           }
           return offer;
         }),
@@ -488,7 +455,19 @@ export function websiteSchema(locale) {
   };
 }
 
-export function serviceSchema({ name, description, path, locale, priceFrom }) {
+/** A list price as schema.org reads it: a starting price has a minimum, an
+    hourly one says it is per hour. */
+function priceSpecification(p) {
+  return {
+    '@type': p.per === 'hour' ? 'UnitPriceSpecification' : 'PriceSpecification',
+    priceCurrency: 'EUR',
+    ...(p.from ? { minPrice: p.amount } : { price: p.amount }),
+    ...(p.per === 'hour' ? { unitCode: 'HUR' } : {}),
+    valueAddedTaxIncluded: true,
+  };
+}
+
+export function serviceSchema({ name, description, path, locale, price }) {
   const node = {
     '@context': 'https://schema.org',
     '@type': 'Service',
@@ -500,17 +479,12 @@ export function serviceSchema({ name, description, path, locale, priceFrom }) {
     provider: { '@id': `${ORIGIN}/#business` },
     areaServed: brand.coverage.map((c) => ({ '@type': 'City', name: c })),
   };
-  if (priceFrom) {
+  if (price) {
     node.offers = {
       '@type': 'Offer',
       priceCurrency: 'EUR',
-      price: String(priceFrom),
-      priceSpecification: {
-        '@type': 'PriceSpecification',
-        priceCurrency: 'EUR',
-        minPrice: priceFrom,
-        valueAddedTaxIncluded: true,
-      },
+      price: String(price.amount),
+      priceSpecification: priceSpecification(price),
       availability: 'https://schema.org/InStock',
     };
   }

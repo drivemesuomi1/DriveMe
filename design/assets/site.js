@@ -206,25 +206,6 @@
     }
   } catch (e) { /* storage blocked: attribution is lost, nothing else is */ }
 
-  /* ---------------------------------------------- campaign strip ---
-     The build leaves the strip out once the offer has ended, but a page
-     served from a cache can be older than that. A discount on screen is a
-     promise, so the page checks the date itself. */
-  var promo = document.querySelector('.promo-bar');
-  if (promo) {
-    var until = promo.getAttribute('data-until');
-    var today = new Date();
-    var iso = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
-    if (until && iso > until) {
-      promo.parentNode.removeChild(promo);
-      /* The header rests under the strip via .has-promo { top: 40px }. Taking
-         the strip away without taking the class away leaves the header pinned
-         40px down, and the page scrolls through the gap above it - which is
-         what every page did between the campaign ending and the next deploy. */
-      document.documentElement.classList.remove('has-promo');
-    }
-  }
-
   /* ------------------------------------------------ language switch ---
      The drop-down already opens on hover and on focus from CSS, so it works
      with this file blocked. What it cannot do is open on a tap, or tell a

@@ -248,8 +248,9 @@ export default async function handler(req, res) {
         'passenger_count');
     }
     // How many travel is asked on the call back; the enquiry form no longer
-    // collects it. A journey still records at least one passenger.
-    const journeyPassengers = isJourney ? Math.max(1, passengers ?? 1) : 0;
+    // collects it as a field (the customer writes it in the notes). 0 on a
+    // journey means "not stated", never an invented 1.
+    const journeyPassengers = isJourney ? passengers ?? 0 : 0;
 
     // A gated service must be refused by the API as firmly as the page
     // refuses to advertise it. Without this, a crafted POST could create a
@@ -283,11 +284,14 @@ export default async function handler(req, res) {
 
     // A move's shape says whether the car comes back; a journey is asked
     // outright, because there is no shape to read it from.
-    let returnNeeded = shape ? shape !== 'oneWay' : null;
-    if (shape && typeof body.return_needed === 'boolean' && body.return_needed !== returnNeeded) {
+    // Nobody is asked any more, so without an answer the default shape is not
+    // written down as if the customer had given it.
+    const stated = Boolean(askedShape && catalogue.shapes[askedShape]);
+    let returnNeeded = stated ? shape !== 'oneWay' : null;
+    if (stated && typeof body.return_needed === 'boolean' && body.return_needed !== returnNeeded) {
       return fail(res, 400, 'Tell us again whether the car needs to come back.', 'return_needed');
     }
-    if (!shape && typeof body.return_needed === 'boolean') returnNeeded = body.return_needed;
+    if (!stated && typeof body.return_needed === 'boolean') returnNeeded = body.return_needed;
 
     const waitMinutes = optionalNumber(body.wait_minutes, { min: 0, max: 480 });
     if (waitMinutes === null) return fail(res, 400, 'That waiting time is out of range.', 'wait_minutes');
@@ -337,7 +341,9 @@ export default async function handler(req, res) {
     const accessNotes = optionalString(body.access_notes, 1000);
     const vehicleNotes = optionalString(body.vehicle_notes, 1000);
     // Only for a vehicle move: on a journey, passengers are the point.
-    const review = isJourney ? null : passengerReason([
+    // An enquiry that names no service may well be a ride, and the notes field
+    // asks everyone for the number of passengers.
+    const review = isJourney || isOther ? null : passengerReason([
       ['Notes', notes], ['Access notes', accessNotes], ['Vehicle notes', vehicleNotes],
       ['Destination', finalDestination], ['Provider', provider], ['Stops', extraStops],
     ]);
@@ -354,7 +360,7 @@ export default async function handler(req, res) {
       service,
       service_type: requestType,
       product,
-      shape,
+      shape: stated ? shape : null,
       passenger_count: journeyPassengers,
       pickup_location: pickup ?? null,
       destination: finalDestination,

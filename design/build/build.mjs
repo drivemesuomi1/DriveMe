@@ -21,16 +21,18 @@ import { ORIGIN, LOCALES, brand, ui, words, nav, menuGroups, howItWorks, trustSt
 import { services, byKey } from '../content/services.mjs';
 import { chauffeur } from '../content/chauffeur.mjs';
 import { isServiceGated, awaitingOwner } from '../api/_lib/gates.js';
-import { SERVICE_PRODUCTS, PRODUCTS, servicesOfType, WAITING, PREMIUMS, CANCELLATION } from '../api/_lib/pricing.js';
+import {
+  SERVICE_PRODUCTS, PRODUCTS, CHAUFFEUR, OWN_DRIVER, COMPANY, MOVE_MAX_KM, servicesOfType, WAITING, PREMIUMS, CANCELLATION,
+} from '../api/_lib/pricing.js';
+import { priceList, ownDriverRows } from '../content/price-list.mjs';
 import { home, servicesHub, pricing, howPage, safety, faqPage, terms, contact, booking, blog, about } from '../content/pages.mjs';
-import { offer, OFFER, offerExpired } from '../content/offer.mjs';
 import { articles, articlePath, fiDate } from '../content/blog.mjs';
 import { page, esc, serviceSchema, breadcrumbSchema, faqSchema, websiteSchema, HREFLANG } from './layout.mjs';
 import { url, serviceUrl, allPages, fileFor } from './routes.mjs';
 import {
   crumbs, serviceCards, stepsList, factCard, callout, faqList, tickList, fancy, plain, trustIcon,
   serviceHeroImages,
-  fromPrice, priceValue, typicalRange, isGated, gateNoticeBlock, eligibilityBlock, refusalBlock, trustBar,
+  fromPrice, priceValue, priceListTable, isGated, gateNoticeBlock, eligibilityBlock, refusalBlock, trustBar,
   coverageBlock, companyBlock, relatedLinks, linkify, ctaBand, renderBlock, statusRail, disclaimerBlock,
 } from './blocks.mjs';
 import { serviceUrl as _serviceUrl } from './routes.mjs';
@@ -486,7 +488,13 @@ ${heroImage ? '    </div>\n' : ''}  </div>
 
     <div>
       <div class="sec-head"><h2>${esc(t.price)}</h2></div>
-      <p class="prose">${esc(priceProse(service, locale))}</p>
+      ${service.key === 'personalDriver' && priceList[locale]
+    ? `<p class="prose">${esc(priceList[locale].lead)}</p>${priceListTable({
+      head: priceList[locale].head,
+      rows: ownDriverRows(locale),
+      notes: [...priceList[locale].ownCar.notes, [`${priceList[locale].extra.title}:`, priceList[locale].extra.body]],
+    })}`
+    : `<p class="prose">${esc(priceProse(service, locale))}</p>`}
       <p style="margin-top:12px"><a href="${url('pricing', locale)}">${esc(words[locale].fullPriceList)} →</a></p>
     </div>
 
@@ -527,7 +535,7 @@ ${ctaBand(locale, gated ? {
     schema: [
       serviceSchema({
         name: c.nav, description: c.description, path, locale,
-        priceFrom: gated ? null : priceValue(service.key),
+        price: priceValue(service.key),
       }),
       breadcrumbSchema([
         { label: t.breadcrumbHome, href: url('home', locale) },
@@ -548,14 +556,15 @@ function priceProse(service, locale) {
   const w = words[locale].price;
   const name = service[locale].nav;
   if (isGated(service)) return w.gated(name);
-  if (SERVICE_PRODUCTS[service.key].type === 'passenger') return w.journey(name);
+  // Swedish only: Finnish and English print the price list instead.
+  if (service.key === 'personalDriver') {
+    return `${w.intro(name, fromPrice(service.key, locale))} ${service[locale].faq.find((f) => f.a.includes(String(OWN_DRIVER.hour))).a}`;
+  }
 
-  const range = typicalRange(service.key);
   const priced = PRODUCTS[SERVICE_PRODUCTS[service.key].default]
     && !PRODUCTS[SERVICE_PRODUCTS[service.key].default].quote;
   return [
     w.intro(name, fromPrice(service.key, locale)),
-    range ? w.typical(range[0], range[1]) : '',
     // A starting price has to say what it is a starting price for (brief,
     // 28 October 2026, page 5).
     priced ? ui[locale].fromScope : '',
@@ -574,6 +583,10 @@ function renderBlockPage(id, def, locale, navKey) {
     ${crumbs([{ label: t.breadcrumbHome, href: url('home', locale) }, { label: plain(c.h1) }])}
     <h1>${fancy(c.h1)}</h1>
     <p class="lead">${esc(c.lead)}</p>
+    ${c.actions ? `<div class="hero-ctas" style="margin-top:24px">
+      <a class="btn btn-primary" href="${t.bookHref}">${esc(locale === 'en' ? 'Request a quote' : t.requestPrice)}</a>
+      <a class="btn btn-ghost" href="tel:${brand.phoneHref}">${esc(t.callUs)} ${esc(brand.phone)}</a>
+    </div>` : ''}
   </div>
 </section>
 <section class="sec">
@@ -582,7 +595,7 @@ function renderBlockPage(id, def, locale, navKey) {
     ${c.blocks.map((b) => renderBlock(b, locale)).join('\n')}
   </div>
 </section>
-${/* The price list links every row to its service already. */ id === 'pricing' ? '' : mainPageServices(locale)}
+${mainPageServices(locale)}
 ${ctaBand(locale)}`;
 
   return page({
@@ -626,106 +639,6 @@ ${ctaBand(locale)}`;
         { label: plain(c.h1), href: url('faq', locale) },
       ]),
     ],
-  });
-}
-
-/* ============================================ new-customer offer page
-   A campaign page, so it carries the code and the end date rather than any
-   new promise: the services, the prices and the boundaries are the ones the
-   rest of the site already states, and each section links to the service page
-   that sells it. Past the end date the page stays (links to it live on in
-   inboxes and search results) but says the offer has closed. */
-function renderOffer(locale) {
-  const c = offer[locale];
-  const t = ui[locale];
-  const over = offerExpired();
-  const bookHref = `${t.bookHref}?${words[locale].params.source}=offer&${words[locale].params.offer}=${OFFER.code}`;
-
-  // Copy on one side, the photograph of that service on the other, turn and
-  // turn about - the same split the homepage uses. A column of headings over
-  // an empty half of the screen is what the page looked like before.
-  const section = (s, i) => `<section class="sec${i % 2 ? ' sec-raised' : ''}">
-  <div class="wrap split${i % 2 ? ' split-flip' : ''}">
-    <div class="split-copy">
-      <h2>${fancy(s.title)}</h2>
-      <p class="lead">${esc(s.body[0])}</p>
-      ${s.body.slice(1).map((p) => `<p class="prose">${esc(p)}</p>`).join('')}
-      ${s.list ? tickList(s.list, 'check', null, { two: s.list.length > 4 }) : ''}
-      ${s.after ? `<p class="prose">${esc(s.after)}</p>` : ''}
-      ${s.services ? `<ul class="linkset">${s.services.map((k) => (
-    `<li><a href="${serviceUrl(k, locale)}">${esc(byKey[k][locale].nav)}</a></li>`
-  )).join('')}</ul>` : ''}
-    </div>
-    ${figure(s.photo, s.alt)}
-  </div>
-</section>`;
-
-  const body = `
-<section class="page-head offer-head service-hero">
-  <img class="service-hero-photo" src="/assets/service-heroes/new-customer-offer.jpg" alt="" width="1672" height="941" fetchpriority="high" decoding="async">
-  <div class="wrap page-head-inner">
-    <div class="service-hero-copy">
-    ${crumbs([{ label: t.breadcrumbHome, href: url('home', locale) }, { label: plain(c.h1) }])}
-    <p class="eyebrow">${esc(c.eyebrow)}</p>
-    <h1>${fancy(c.h1)}</h1>
-    <p class="lead">${esc(c.lead)}</p>
-    ${over ? callout(null, c.expired, 'warn') : `<div class="offer-code">
-      <span class="offer-code-label">${esc(c.codeLabel)}</span>
-      <strong class="offer-code-value">${esc(OFFER.code)}</strong>
-    </div>
-    <p class="offer-code-hint">${esc(c.codeHint)}</p>`}
-    <div class="offer-actions">
-      <a class="btn btn-primary" href="${over ? t.bookHref : bookHref}">${esc(over ? t.requestMove : c.cta)} <span class="arrow" aria-hidden="true">→</span></a>
-      <a class="btn btn-ghost" href="${url('pricing', locale)}">${esc(c.ctaSecondary)}</a>
-    </div>
-    <p class="offer-meta">${over ? '' : `<span class="offer-until">${esc(c.validUntil)}</span> · `}${esc(c.areaLine)}</p>
-    </div>
-  </div>
-</section>
-
-${c.sections.map(section).join('\n')}
-
-<section class="sec sec-navy">
-  <div class="wrap">
-    <div class="sec-head"><h2>${fancy(c.whyTitle)}</h2></div>
-    <ul class="offer-why">
-      ${c.why.map((w) => `<li>
-        <span class="offer-why-icon">${trustIcon(w.icon)}</span>
-        <h3>${esc(w.title)}</h3>
-        <p>${esc(w.body)}</p>
-      </li>`).join('')}
-    </ul>
-  </div>
-</section>
-
-<section class="sec">
-  <div class="wrap">
-    <div class="sec-head"><h2>${fancy(c.stepsTitle)}</h2></div>
-    ${stepsList(c.steps.map((s) => ({ t: s.title, d: s.body })), { cols: true })}
-  </div>
-</section>
-
-${ctaBand(locale, over ? {} : {
-    title: c.bandTitle, body: c.bandBody, primaryHref: bookHref, primaryLabel: c.bandCta,
-  })}
-
-<section class="sec sec-raised">
-  <div class="wrap stack">
-    <div class="offer-terms">
-      <h2>${esc(c.termsTitle)}</h2>
-      ${c.terms.map((p) => `<p>${esc(p)}</p>`).join('')}
-    </div>
-    ${disclaimerBlock(locale)}
-  </div>
-</section>`;
-
-  return page({
-    id: 'offer', locale, navKey: null,
-    title: c.title, description: c.description, body,
-    schema: [breadcrumbSchema([
-      { label: t.breadcrumbHome, href: url('home', locale) },
-      { label: plain(c.h1), href: url('offer', locale) },
-    ])],
   });
 }
 
@@ -965,62 +878,123 @@ ${ctaBand(locale)}`;
 
 /* ================================================ private driver + car */
 /**
- * /yksityiskuljettaja/ and /en/chauffeur-service/. Same shell, buttons and
- * blocks as the own-car page, in the order and words of the owner's brief
- * (content/chauffeur.mjs). No photograph: none of a car or driver may appear
- * here until the owner sends one. No transfer copy, no price, no "handover".
+ * /yksityiskuljettaja/ and /en/chauffeur-service/, in the order and words of
+ * the owner's brief (content/chauffeur.mjs), with the list prices of
+ * content/price-list.mjs. The one part of the site with its own look: dark,
+ * champagne accent, serif headings and large photographs (owner, 30 December
+ * 2026). Header, footer and button shapes are the site's own; every rule is
+ * under .vip in site.css.
  */
+const vipPhoto = (name, sizes, { hero = false } = {}) => {
+  const [[w1, h1], [w2, h2]] = VIP_PHOTOS[name];
+  return `<img src="/assets/chauffeur/${name}-${w1}.jpg" srcset="/assets/chauffeur/${name}-${w2}.jpg ${w2}w, /assets/chauffeur/${name}-${w1}.jpg ${w1}w" sizes="${sizes}" alt="" width="${w1}" height="${h1}" ${hero ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
+};
+// name: [large, small], each [width, height] in pixels.
+const VIP_PHOTOS = {
+  'helsinki-night': [[2000, 1200], [900, 1200]],
+  'rear-seat': [[1400, 1050], [800, 600]],
+  leather: [[2000, 1000], [900, 900]],
+};
+
 function renderChauffeur(locale) {
   const c = chauffeur[locale];
   const t = ui[locale];
+  const list = priceList[locale];
   const path = serviceUrl('chauffeur', locale);
   const bookHref = `${t.bookHref}?${words[locale].params.service}=chauffeur`;
   const telHref = `tel:${brand.phoneHref}`;
-  const section = (title, inner) => `<div>
-      <div class="sec-head"><h2>${esc(title)}</h2></div>
-      ${inner}
-    </div>`;
-  const para = (text) => `<p class="prose">${esc(text)}</p>`;
+  const para = (text) => `<p class="vip-text">${esc(text)}</p>`;
 
   const body = `
-<section class="page-head">
-  <div class="wrap page-head-inner">
+<div class="vip">
+<section class="vip-hero">
+  ${vipPhoto('helsinki-night', '100vw', { hero: true })}
+  <div class="wrap">
     ${crumbs([
     { label: t.breadcrumbHome, href: url('home', locale) },
     { label: nav[locale][0].label, href: url('services', locale) },
     { label: c.nav },
   ])}
     <h1>${esc(c.h1)}</h1>
-    <p class="lead">${esc(c.lead)}</p>
-    <div class="hero-ctas" style="margin-top:24px">
-      <a class="btn btn-primary" href="${bookHref}">${esc(c.request)}</a>
-      <a class="btn btn-ghost" href="${telHref}">${esc(c.call)}</a>
+    <p class="vip-lead">${esc(c.lead)}</p>
+    <div class="vip-ctas">
+      <a class="btn btn-gold" href="${bookHref}">${esc(c.request)}</a>
+      <a class="btn btn-outline-light" href="${telHref}">${esc(c.call)}</a>
     </div>
   </div>
 </section>
 
-<section class="sec">
-  <div class="wrap stack">
-    ${section(c.usesTitle, `<ul class="dest-list uses-list">${c.uses.map((u) => `<li><p><strong>${esc(u.t)}</strong> ${esc(u.d)}</p></li>`).join('')}</ul>`)}
-    ${section(c.stepsTitle, stepsList(c.steps, { rows: true }))}
-    ${section(c.soonTitle, `${para(c.soonBody)}
-      <p class="sec-cta"><a class="btn btn-primary" href="${telHref}">${esc(c.call)}</a></p>`)}
-    ${section(c.priceTitle, para(c.priceBody))}
-    ${section(c.companiesTitle, `${para(c.companiesBody)}
-      <p class="sec-cta"><a class="btn btn-primary" href="${bookHref}">${esc(c.request)}</a></p>`)}
-    ${section(c.driverTitle, para(c.driverBody))}
-    ${section(c.faqTitle, faqList(c.faq))}
+<section class="vip-sec">
+  <div class="wrap vip-cols">
+    <h2>${esc(c.usesTitle)}</h2>
+    <ul class="vip-uses">${c.uses.map((u) => `<li><p><strong>${esc(u.t)}</strong> ${esc(u.d)}</p></li>`).join('')}</ul>
   </div>
 </section>
+
+<section class="vip-sec vip-raised">
+  <div class="wrap vip-split">
+    <div class="vip-photo">${vipPhoto('rear-seat', '(max-width:940px) 100vw, 50vw')}</div>
+    <div>
+      <h2>${esc(c.stepsTitle)}</h2>
+      <ol class="vip-steps">${c.steps.map((s) => `<li><p>${esc(s)}</p></li>`).join('')}</ol>
+    </div>
+  </div>
+</section>
+
+<section class="vip-sec vip-center">
+  <div class="wrap">
+    <h2>${esc(c.soonTitle)}</h2>
+    ${para(c.soonBody)}
+    <div class="vip-ctas"><a class="btn btn-outline-light" href="${telHref}">${esc(c.call)}</a></div>
+  </div>
+</section>
+
+<section class="vip-sec vip-raised" id="${locale === 'fi' ? 'hinta' : 'price'}">
+  <div class="wrap vip-price">
+    <h2>${esc(c.priceTitle)}</h2>
+    ${para(c.priceBody)}
+    ${priceListTable({ head: list.head, ...list.chauffeur })}
+    <p class="price-note"><strong>${esc(list.extra.title)}:</strong> ${esc(list.extra.body)}</p>
+    <p class="vip-more"><a href="${url('pricing', locale)}">${esc(words[locale].fullPriceList)} →</a></p>
+  </div>
+</section>
+
+<section class="vip-band">
+  ${vipPhoto('leather', '100vw')}
+  <div class="wrap">
+    <h2>${esc(c.companiesTitle)}</h2>
+    ${para(c.companiesBody)}
+    <div class="vip-ctas"><a class="btn btn-gold" href="${bookHref}">${esc(c.request)}</a></div>
+  </div>
+</section>
+
+<section class="vip-sec vip-center">
+  <div class="wrap">
+    <h2>${esc(c.driverTitle)}</h2>
+    ${para(c.driverBody)}
+  </div>
+</section>
+
+<section class="vip-sec vip-raised">
+  <div class="wrap vip-cols">
+    <h2>${esc(c.faqTitle)}</h2>
+    ${faqList(c.faq)}
+  </div>
+</section>
+</div>
 `;
 
   return page({
     id: 'service:chauffeur', locale, navKey: 'services',
     noindex: isServiceGated('chauffeur'),
+    // The upright serif is used on these two pages only, so only they load it.
+    headExtra: `<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..400&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="/assets/chauffeur/helsinki-night-2000.jpg" imagesrcset="/assets/chauffeur/helsinki-night-900.jpg 900w, /assets/chauffeur/helsinki-night-2000.jpg 2000w" imagesizes="100vw">`,
     floatCta: { href: bookHref, label: c.request },
     title: c.title, description: c.description, body,
     schema: [
-      serviceSchema({ name: c.serviceName, description: c.description, path, locale, priceFrom: null }),
+      // No price in the Service node: the owner's rule for this page.
+      serviceSchema({ name: c.serviceName, description: c.description, path, locale, price: null }),
       breadcrumbSchema([
         { label: t.breadcrumbHome, href: url('home', locale) },
         { label: nav[locale][0].label, href: url('services', locale) },
@@ -1125,10 +1099,10 @@ Sitemap: ${ORIGIN}/sitemap.xml
 function llmsTxt() {
   const line = (key) => {
     const s = byKey[key];
-    const product = PRODUCTS[SERVICE_PRODUCTS[key]?.default];
-    const price = !product || product.quote || product.hidden
-      ? 'quoted individually'
-      : `from ${product.from} € incl. VAT`;
+    const p = priceValue(key);
+    const price = key === 'chauffeur'
+      ? `airport from ${CHAUFFEUR.toAirport} €, ${CHAUFFEUR.hour} € per hour, incl. VAT`
+      : p ? `${p.from ? 'from ' : ''}${p.amount} €${p.per === 'hour' ? ' per hour' : ''} incl. VAT` : 'quoted individually';
     return `- [${s.fi.nav}](${ORIGIN}${url(`service:${key}`, 'fi')}): ${s.en.short}, ${price}.`;
   };
   const sold = [byKey.chauffeur, ...services].filter((s) => !isGated(s)).map((s) => s.key);
@@ -1157,14 +1131,30 @@ function llmsTxt() {
 
 ## Pricing rules (VAT included)
 
-- Car moved to another address: from ${PRODUCTS.oneWay.from} € (typically ${PRODUCTS.oneWay.typical[0]}–${PRODUCTS.oneWay.typical[1]} €)
-- Service, tyre or wash run with a later return: from ${PRODUCTS.serviceRun.from} € (typically ${PRODUCTS.serviceRun.typical[0]}–${PRODUCTS.serviceRun.typical[1]} €)
-- Inspection run, driver waits up to ${WAITING.waitReturnIncludedMinutes} min and returns the car: from ${PRODUCTS.inspection.from} €
-- Private driver with a car, personal driver in the customer's own car, and business transfers: quoted individually
-- Starting prices cover one job inside the capital region on a weekday.
-- Waiting: ${WAITING.includedMinutes} min included per handover, then ${WAITING.hourlyRate} €/h in ${WAITING.unitMinutes}-minute units.
-- Premiums (only the highest one applies): night ${PREMIUMS.night.fromHour}–${PREMIUMS.night.toHour} +${PREMIUMS.night.pct} %, weekend +${PREMIUMS.weekend.pct} %, public holiday +${PREMIUMS.publicHoliday.pct} %, under ${PREMIUMS.urgent.withinHours} h notice +${PREMIUMS.urgent.pct} %.
-- Cancellation: free at least ${CANCELLATION.freeBeforeHours} h before pickup; later, ${CANCELLATION.lateFeePct} % of the DriveMe fee.
+Private driver with a premium car (per car, 1–${CHAUFFEUR.maxPassengers} passengers):
+
+- To the airport from the four cities: ${CHAUFFEUR.toAirport} €
+- Airport pickup with a name sign and ${CHAUFFEUR.airportWaitMinutes} min of waiting from landing: ${CHAUFFEUR.fromAirport} €
+- Single trip in the Helsinki area: from ${CHAUFFEUR.singleTripFrom} €
+- By the hour: ${CHAUFFEUR.hour} €/h, minimum ${CHAUFFEUR.minHours} h; full day (${CHAUFFEUR.dayHours} h) ${CHAUFFEUR.day} €
+- Helsinki–Porvoo one way: from ${CHAUFFEUR.porvooFrom} €; Helsinki–Tampere or Helsinki–Turku one way: from ${CHAUFFEUR.tampereTurkuFrom} €
+- Includes driver, car, fuel, luggage help and ${CHAUFFEUR.pickupWaitMinutes} min of waiting at pickup. Extra waiting ${CHAUFFEUR.waitFee} € per started ${CHAUFFEUR.waitUnitMinutes} min.
+
+A driver for the customer's own car (Helsinki area):
+
+- Car transfer from one address to another, up to ${MOVE_MAX_KM} km: from ${PRODUCTS.oneWay.from} €
+- Inspection visit, or a service, tyre or wash visit in one go, with up to ${WAITING.waitReturnIncludedMinutes} min of waiting and return: ${PRODUCTS.inspection.from} €
+- Car to the garage and back later, two separate drives: from ${PRODUCTS.serviceRun.from} €
+- Driver home from a party or dinner in the customer's own car: from ${OWN_DRIVER.homeFrom} €
+- Personal driver by the hour: ${OWN_DRIVER.hour} €/h, minimum ${OWN_DRIVER.minHours} h
+- Extra waiting ${WAITING.unitFee} € per started ${WAITING.unitMinutes} min. Fuel, parking and third-party fees are not included.
+
+For both services:
+
+- Nights ${PREMIUMS.night.fromHour}–0${PREMIUMS.night.toHour}, Sundays and public holidays: +${PREMIUMS.night.pct} %, charged once. No extra charge for Saturdays or short notice.
+- Companies and hotels with at least ${COMPANY.minTrips} trips a month: ${COMPANY.discountPct} % off the list prices.
+- Other long trips and business transfers: fixed quote.
+- Cancellation: free up to ${CANCELLATION.freeBeforeHours} h before the trip; after that ${CANCELLATION.lateFeePct} % of the price; the full price if the driver has already left or the passenger does not arrive.
 
 ## Common questions
 
@@ -1229,7 +1219,7 @@ async function releaseSafeguards() {
   const context = process.env.CONTEXT;
   const waiting = awaitingOwner();
   if (context === 'production' && waiting.length) {
-    throw new Error(`production build stopped: ${waiting.join(', ')} still waits for the owner's confirmation. See api/_lib/gates.js (confirmed: false).`);
+    throw new Error(`production build stopped: ${waiting.join(', ')} still waits for the owner's yes to the preview. See api/_lib/gates.js (approved: false).`);
   }
   if (context && context !== 'production') {
     await writeFile(join(ROOT, '_headers'), '/*\n  X-Robots-Tag: noindex, nofollow\n', 'utf8');
@@ -1256,7 +1246,6 @@ async function main() {
     await emit(url('faq', locale), renderFaq(locale));
     await emit(url('contact', locale), renderContact(locale));
     await emit(url('booking', locale), renderBooking(locale));
-    await emit(url('offer', locale), renderOffer(locale));
     await emit(url('blog', locale), renderBlog(locale));
     await emit(url('about', locale), renderBlockPage('about', about, locale, 'about'));
     for (const s of services) {

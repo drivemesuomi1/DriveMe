@@ -211,26 +211,6 @@ language of Finland, so it is published rather than translated on demand.
   (`?palvelu=` / `?service=` / `?tjanst=`); `assets/booking.js` accepts all three spellings,
   so an old or edited link keeps working.
 
-### The new-customer campaign
-
-`content/offer.mjs` holds the 10 % first-booking offer: the code, the percentage
-and the end date in `OFFER`, the page copy per language beside it (Swedish in
-`content/sv/offer.mjs`). Changing the code or the date there changes the page,
-the strip above the header and the link that carries the code to the form.
-
-- **It expires by itself.** A build after `OFFER.endsAt` drops the strip and the
-  page switches to "this offer has ended"; `site.js` also removes a strip served
-  from a cache after that date. A discount left on screen is a promise the
-  business has to honour.
-- **The code changes no price.** It travels to the request form as `?etu=` /
-  `?offer=` / `?erbjudande=`, is written into the notes the ops team reads and
-  shown on the quote panel. The estimate stays the one `api/_lib/pricing.js`
-  computes, so the page and the ops email never disagree; the 10 % is applied
-  when the fixed price is confirmed.
-- **One claim from the brief was not published as written.** It offered a
-  "screened" driver; Gate C is open, so the page says what `screening` in
-  `content/site.mjs` says - the licence is verified and recorded and the driver
-  is trained on DriveMe's rules.
 
 ## 0 · Maps, geocoding and routing
 
@@ -384,24 +364,16 @@ npm run dev     # http://localhost:3000 — dev-server.mjs, no host CLI or login
 
 All of it lives in `api/_lib/pricing.js`. Consumer prices include VAT.
 
-| Product | Price | Notes |
-| --- | --- | --- |
-| Car moved to another address | from €89 (typically €99–129) | one collection, one delivery |
-| Pickup and later return | from €149 (typically €149–199) | two scheduled movements |
-| Workshop / tyre / wash run | from €149 (typically €149–199) | provider fees excluded |
-| Vehicle inspection run | from €169 | wait (60 min included) and return; inspection fee excluded |
-| Wait and return | from €169 | 60 min included, then €35/h in 30-min units |
-| Dealer or lease handover | from €99 | provider charges settled directly |
-| Long distance, corporate | fixed quote | never auto-computed |
-| Passenger products (personal driver, airport, safe ride home) | **hidden** | not sold; never published or quoted |
+The figures are the owner's list of 30 December 2026: `PRODUCTS`, `CHAUFFEUR` (the
+private driver with a car), `OWN_DRIVER`, `WAITING`, `COMPANY`, `PREMIUMS` and
+`CANCELLATION`. The sentences around them, in Finnish and English, are in
+`content/price-list.mjs`; `/hinnasto/`, `/yksityiskuljettaja/`, `/oma-kuljettaja/`, the FAQ,
+the terms and `llms.txt` all read from there, so one service cannot show two prices.
+`productFor(service, shape)` decides which product prices a request, and the server uses it
+too.
 
-These are the pricing test in *DriveMe: A Driver for Your Car* (Driver First Growth Plan,
-13 Sep 2026). `productFor(service, shape)` in the same file decides which product prices a
-request, and the server uses it too, so the browser cannot choose a cheaper product than
-the trip it asked for.
-
-Disclosed premiums: night +25%, weekend +15%, public holiday +25%, urgent (<12 h) +25%.
-They **do not stack** — only the highest one is charged.
+There is one extra charge, +25%, for nights (22-06), Sundays and public holidays. It is
+charged once. Saturdays and short notice cost nothing extra.
 
 Three things are deliberately gone, per the §12 audit:
 

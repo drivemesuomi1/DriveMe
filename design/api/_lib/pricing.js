@@ -7,13 +7,7 @@
  * line that never reached the total, a €24 demo fare under a €105 minimum,
  * and a €100/month subscription that valued driver time below the list rate).
  *
- * Prices follow the pricing test in "DriveMe: A Driver for Your Car" (Driver
- * First Growth Plan, 13 Sep 2026), VAT included:
- *
- *   one-way move                      from 89 €  (typically 99-129 €)
- *   workshop / tyre / wash, return    from 149 € (typically 149-199 €)
- *   inspection, wait and return       from 169 €
- *   dealer or lease handover          from 99 €
+ * Prices are the owner's list of 30 December 2026, VAT included.
  *
  * Two rules the strategy is explicit about, both enforced below:
  *
@@ -25,29 +19,26 @@
  *     disclosed premium lines. The fixed fee is set by a human in /admin
  *     before the job is confirmed.
  *
- * OWNER DECISION PENDING: these are test prices. The plan asks for them to be
- * reviewed against real demand; change them here and nowhere else.
+ * Change a price here and nowhere else.
  */
 
 export const VAT_INCLUDED = true;         // consumer prices shown incl. VAT
 export const CURRENCY = 'EUR';
 
 /**
- * `from` is a starting price, never a total. `typical` is the range most jobs
- * land in, published so a starting price cannot read as a bait figure.
- * `quote: true` means the product has no starting price at all and always
- * goes to a manual fixed quote.
- *
- * Journeys with the customer in the car are quoted per route rather than
- * priced from a list.
+ * `from` is the list price. It is a starting price ("alkaen") unless
+ * `exact: true`. `quote: true` means a request for the product is always
+ * answered with a manual fixed quote.
  */
 export const PRODUCTS = {
-  oneWay: { from: 89, typical: [99, 129], quote: false, unit: 'job' },
-  pickupReturn: { from: 149, typical: [149, 199], quote: false, unit: 'job' },
-  waitReturn: { from: 169, quote: false, unit: 'job' },
-  inspection: { from: 169, quote: false, unit: 'job' },
-  serviceRun: { from: 149, typical: [149, 199], quote: false, unit: 'job' },
-  handover: { from: 99, quote: false, unit: 'job' },
+  // One address to another, up to MOVE_MAX_KM.
+  oneWay: { from: 89, quote: false, unit: 'job' },
+  // Out now, back later: two separate drives.
+  pickupReturn: { from: 149, quote: false, unit: 'job' },
+  serviceRun: { from: 149, quote: false, unit: 'job' },
+  // Collected, up to an hour of waiting, and returned in the same visit.
+  waitReturn: { from: 129, exact: true, quote: false, unit: 'job' },
+  inspection: { from: 129, exact: true, quote: false, unit: 'job' },
   // A journey with the customer in the car: route, duration and driver
   // logistics differ too much for a list price, so every one is quoted.
   journey: { from: null, quote: true, unit: 'job' },
@@ -57,41 +48,66 @@ export const PRODUCTS = {
   // aikataulun ja siirtomaaran mukaan."
   transfer: { from: null, quote: true, unit: 'job' },
   longDistance: { from: null, quote: true, unit: 'job' },
-  // A vehicle and a driver by the hour: the hours, the area and the vehicle
-  // class decide it, so every one is quoted. Transfer waiting rules do not
-  // apply to it (brief, 28 Oct 2026, page 5).
+  // A driver and a car. The list below (CHAUFFEUR) is published; a request
+  // is still answered with a fixed quote.
   chauffeur: { from: null, quote: true, unit: 'job' },
   corporate: { from: null, quote: true, unit: 'contract' },
 };
 
-/** Waiting rules. */
+/** The longest car transfer the starting price covers. */
+export const MOVE_MAX_KM = 30;
+
+/** Private driver with a car: the published list, per car (1-3 passengers). */
+export const CHAUFFEUR = {
+  maxPassengers: 3,
+  toAirport: 99,
+  fromAirport: 119,
+  airportWaitMinutes: 60,
+  singleTripFrom: 89,
+  hour: 79,
+  minHours: 3,
+  day: 590,
+  dayHours: 8,
+  porvooFrom: 149,
+  tampereTurkuFrom: 390,
+  pickupWaitMinutes: 15,
+  kmPerHour: 20,
+  extraKm: '1.50',
+  waitFee: 20,
+  waitUnitMinutes: 15,
+};
+
+/** A driver in the customer's own car, with the customer on board. */
+export const OWN_DRIVER = { homeFrom: 119, hour: 55, minHours: 3 };
+
+/** Companies and hotels that book regularly. */
+export const COMPANY = { minTrips: 5, discountPct: 10 };
+
+/** Waiting on jobs in the customer's own car. */
 export const WAITING = {
-  // Included at each handover on every product - covers a normal reception desk.
-  includedMinutes: 15,
-  // "Wait and return": collection, up to 60 min wait, return.
+  // An inspection, or a service visit where the driver waits.
   waitReturnIncludedMinutes: 60,
-  // Beyond the allowance, billed in 30-minute units.
-  hourlyRate: 35,
+  // Beyond that: a fee for each started unit.
+  unitFee: 25,
   unitMinutes: 30,
 };
 
 /**
- * Disclosed premiums, as percentages of the DriveMe fee. They never stack:
- * a job that qualifies for several pays only the highest one.
+ * One extra charge: nights, Sundays and public holidays. It is charged once,
+ * however many of them apply. Saturdays and short notice cost nothing extra.
  */
 export const PREMIUMS = {
   night: { pct: 25, fromHour: 22, toHour: 6 },
-  weekend: { pct: 15 },
+  sunday: { pct: 25 },
   publicHoliday: { pct: 25 },
-  urgent: { pct: 25, withinHours: 12 },
 };
 
 /** Cancellation terms, in machine-readable form. */
 export const CANCELLATION = {
   freeBeforeHours: 24,
   lateFeePct: 50,
-  // After dispatch: base fee + incurred time/parking/travel, capped in terms.
-  afterDispatch: 'base_plus_incurred',
+  // The driver has left, or the passenger does not arrive.
+  afterDispatchPct: 100,
 };
 
 /**
@@ -124,9 +140,8 @@ export function serviceParts(date) {
 /**
  * Which premiums apply to a job.
  * @param {Date} when     scheduled pickup
- * @param {Date} [now]    when the request is made (for the urgency premium)
  */
-export function premiumsFor(when, now = new Date()) {
+export function premiumsFor(when) {
   const out = [];
   if (!(when instanceof Date) || Number.isNaN(when.getTime())) return out;
   const p = serviceParts(when);
@@ -134,15 +149,11 @@ export function premiumsFor(when, now = new Date()) {
   if (p.hour >= PREMIUMS.night.fromHour || p.hour < PREMIUMS.night.toHour) {
     out.push({ key: 'night', pct: PREMIUMS.night.pct });
   }
-  if (p.weekday === 'Sat' || p.weekday === 'Sun') {
-    out.push({ key: 'weekend', pct: PREMIUMS.weekend.pct });
+  if (p.weekday === 'Sun') {
+    out.push({ key: 'sunday', pct: PREMIUMS.sunday.pct });
   }
   if (FIXED_HOLIDAYS.includes(p.monthDay)) {
     out.push({ key: 'publicHoliday', pct: PREMIUMS.publicHoliday.pct });
-  }
-  const leadHours = (when.getTime() - now.getTime()) / 3600000;
-  if (leadHours >= 0 && leadHours < PREMIUMS.urgent.withinHours) {
-    out.push({ key: 'urgent', pct: PREMIUMS.urgent.pct });
   }
   // A job can qualify for several; charge the single highest rather than
   // stacking them into a number no customer would accept.
@@ -159,7 +170,6 @@ export function premiumsFor(when, now = new Date()) {
  * @param {number} [input.waitMinutes] expected waiting the customer asked for
  * @param {Date}   [input.when]       scheduled pickup
  * @param {boolean}[input.outsideArea] route leaves the launch service area
- * @param {Date}   [input.now]
  * @returns {{quoteOnly:boolean, from:number|null, lines:Array, total:number|null, indicative:true}}
  */
 export function quote(input) {
@@ -186,16 +196,16 @@ export function quote(input) {
   // Waiting the customer has already asked for, beyond what the product includes.
   const included = input.product === 'waitReturn' || input.product === 'inspection'
     ? WAITING.waitReturnIncludedMinutes
-    : WAITING.includedMinutes;
+    : 0;
   const extraWait = Math.max(0, (input.waitMinutes || 0) - included);
   if (extraWait > 0) {
     const units = Math.ceil(extraWait / WAITING.unitMinutes);
-    const amount = round2(units * (WAITING.hourlyRate * (WAITING.unitMinutes / 60)));
+    const amount = units * WAITING.unitFee;
     lines.push({ key: 'waiting', minutes: units * WAITING.unitMinutes, amount });
     base += amount;
   }
 
-  const premiums = premiumsFor(input.when, input.now);
+  const premiums = premiumsFor(input.when);
   for (const pr of premiums) {
     const amount = round2((base * pr.pct) / 100);
     lines.push({ key: 'premium', premium: pr.key, pct: pr.pct, amount });
@@ -271,6 +281,18 @@ export const SERVICE_PRODUCTS = Object.fromEntries(Object.entries(SERVICES).map(
     allowed: [...new Set([def, ...Object.values(s.shapes)])],
   }];
 }));
+
+/**
+ * What a service costs on its page, its card and in structured data:
+ * { amount, from, per } or null when it is quoted. A service with several
+ * products shows the cheapest way to buy that service.
+ */
+export function listPrice(serviceKey) {
+  if (serviceKey === 'personalDriver') return { amount: OWN_DRIVER.hour, from: false, per: 'hour' };
+  if (serviceKey === 'workshopTransfer') return { amount: PRODUCTS.waitReturn.from, from: true, per: 'job' };
+  const p = PRODUCTS[SERVICE_PRODUCTS[serviceKey]?.default];
+  return p && !p.quote ? { amount: p.from, from: !p.exact, per: 'job' } : null;
+}
 
 /**
  * Service keys that were retired when the catalogue was consolidated into the
