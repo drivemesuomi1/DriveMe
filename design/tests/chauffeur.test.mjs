@@ -168,3 +168,17 @@ test('supply is confirmed, but production will not build before the owner has sa
   assert.notEqual(run.code, 0, 'a production build went through before the owner confirmed');
   assert.match(run.stderr, /waits for the owner/);
 });
+
+test('every footer and the business description carry the owner\'s wording (31 December 2026)', async () => {
+  const footer = {
+    fi: 'Yksityiskuljettaja ja premium-auto pääkaupunkiseudulla. Myös kuljettaja omaan autoosi.',
+    en: 'Private driver and premium car in the Helsinki region. Also a driver for your own car.',
+    sv: 'Privatchaufför och premiumbil i huvudstadsregionen. Även förare till din egen bil.',
+  };
+  const business = 'Yksityiskuljettaja ja premium-auto Helsingissä, Espoossa, Vantaalla ja Kauniaisissa: lentokenttä- ja satamakuljetukset, kaupunkimatkat, kuljettaja tunneiksi ja retket. Lisäksi kuljettaja asiakkaan omaan autoon.';
+  for (const [l, home] of [['fi', '/'], ['en', '/en/'], ['sv', '/sv/']]) {
+    const html = await read(fileOf(home));
+    assert.ok(/<div class="foot-brand">[\s\S]*?<\/div>/.exec(html)[0].includes(footer[l]), `${l} footer`);
+    assert.ok(html.includes(business), `${l} business description`);
+  }
+});

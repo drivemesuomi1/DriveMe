@@ -364,10 +364,8 @@ export function organizationSchema() {
     email: brand.email,
     image: `${ORIGIN}/assets/icons-v2/social-1200x630.png`,
     logo: `${ORIGIN}/assets/icons-v2/icon-512.png`,
-    // Everything that is sold: the car driven without the customer, the
-    // customer driven in their own car, and a driver with a car. The old line said nobody travels
-    // in the car, which contradicted the personal-driver page.
-    description: 'DriveMe tuo ammattikuljettajan asiakkaan omalle autolle pääkaupunkiseudulla: auton siirto toiseen osoitteeseen, vienti katsastukseen, huoltoon, renkaanvaihtoon tai pesuun ja takaisin, sekä oma kuljettaja, joka ajaa asiakasta tämän omalla autolla. Lisäksi yksityiskuljettaja ja premium-auto tilauksesta.',
+    // The owner's own wording (31 December 2026).
+    description: 'Yksityiskuljettaja ja premium-auto Helsingissä, Espoossa, Vantaalla ja Kauniaisissa: lentokenttä- ja satamakuljetukset, kaupunkimatkat, kuljettaja tunneiksi ja retket. Lisäksi kuljettaja asiakkaan omaan autoon.',
     priceRange: '€€',
     ...(brand.businessId ? { taxID: brand.businessId } : {}),
     // The profiles are the same organisation, not three namesakes.

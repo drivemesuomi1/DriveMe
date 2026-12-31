@@ -138,7 +138,7 @@ export const screening = {
 };
 
 export const footer = {
-  tagline: 'En förare för din bil i huvudstadsregionen. Du behöver inte åka med.',
+  tagline: 'Privatchaufför och premiumbil i huvudstadsregionen. Även förare till din egen bil.',
   groupLine: 'En del av Mansio Group',
   columns: [
     { title: 'Förartjänster', keys: ['chauffeur', 'personalDriver'] },

@@ -347,7 +347,7 @@ export const screening = {
 
 export const footer = {
   fi: {
-    tagline: 'Kuljettaja autollesi pääkaupunkiseudulla. Sinun ei tarvitse lähteä mukaan.',
+    tagline: 'Yksityiskuljettaja ja premium-auto pääkaupunkiseudulla. Myös kuljettaja omaan autoosi.',
     groupLine: 'Osa Mansio Groupia',
     columns: [
       { title: 'Kuljettajapalvelut', keys: ['chauffeur', 'personalDriver'] },
@@ -365,7 +365,7 @@ export const footer = {
     note: 'DriveMe on Mansio Group Oy:n palvelu. DriveMe ei ole korjaamo, katsastusasema, rengasliike, autopesula, vakuutusyhtiö eikä maksunvälittäjä.',
   },
   en: {
-    tagline: 'A driver for your car in the Helsinki capital region. You do not need to travel with it.',
+    tagline: 'Private driver and premium car in the Helsinki region. Also a driver for your own car.',
     groupLine: 'Part of Mansio Group',
     columns: [
       { title: 'Driver services', keys: ['chauffeur', 'personalDriver'] },
