@@ -1,5 +1,6 @@
 /* DriveMe — booking.js
-   The quote form: six fields and a send button.
+   The quote form: six fields and a send button. On the main page and the
+   chauffeur page the config names the one service that page sells.
 
    The service comes from the link that was pressed, is shown as one line and
    is sent along; it is never a question. No price is calculated here: the
@@ -238,10 +239,10 @@
   var wantedPickup = param('nouto', 'pickup', 'hamtning');
   if (wantedPickup) $('pickup_location').value = wantedPickup.slice(0, 300);
 
-  var wanted = param('palvelu', 'service', 'tjanst');
+  var wanted = CFG.service || param('palvelu', 'service', 'tjanst');
   if (wanted && Object.prototype.hasOwnProperty.call(CFG.aliases, wanted)) wanted = CFG.aliases[wanted];
   var source = (param('lahde', 'source', 'kalla') || '').replace(/[^\w:-]/g, '').slice(0, 40);
-  entry = source || (wanted ? 'service:' + String(wanted).replace(/[^\w-]/g, '').slice(0, 30) : null);
+  entry = source || CFG.source || (wanted ? 'service:' + String(wanted).replace(/[^\w-]/g, '').slice(0, 30) : null);
 
   /* The service the visitor pressed. Anything unrecognised stays "other". */
   var known = wanted && Object.prototype.hasOwnProperty.call(CFG.services, wanted) ? CFG.services[wanted] : null;
@@ -255,7 +256,7 @@
     // defaultValue too, so "send another enquiry" keeps the service.
     service.value = wanted;
     service.defaultValue = wanted;
-    $('service-name').textContent = known.name;
+    if ($('service-name')) $('service-name').textContent = known.name;
     show($('service-line'), true);
     // A company agreement has no single route, and a driver by the hour may
     // have no fixed end: those are then settled on the call back.

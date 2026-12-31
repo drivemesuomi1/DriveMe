@@ -44,9 +44,8 @@ for (const s of services) {
   ])));
 }
 
-// The private driver with a car exists in the languages that have a text for
-// it: no Swedish path, so no Swedish page, hreflang or sitemap entry.
-register('service:chauffeur', Object.fromEntries(LOCALES.filter((l) => chauffeur[l]).map((l) => [
+// The private driver with a car keeps its texts in content/chauffeur.mjs.
+register('service:chauffeur', Object.fromEntries(LOCALES.map((l) => [
   l, l === DEFAULT_LOCALE ? dir(chauffeur[l].slug) : `/${l}/${chauffeur[l].slug}/`,
 ])));
 

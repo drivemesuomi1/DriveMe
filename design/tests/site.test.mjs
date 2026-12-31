@@ -18,7 +18,6 @@ import { allPages, fileFor, url, serviceUrl, routes } from '../build/routes.mjs'
 import { services } from '../content/services.mjs';
 import { brand, ui, words, nav, LOCALES } from '../content/site.mjs';
 import { priceList } from '../content/price-list.mjs';
-import { home } from '../content/pages.mjs';
 import { isServiceGated } from '../api/_lib/gates.js';
 import { PRODUCTS, SERVICE_PRODUCTS, listPrice } from '../api/_lib/pricing.js';
 import { bookingCopy } from '../build/booking-form.mjs';
@@ -114,71 +113,38 @@ test('nothing the audit or the Driver First plan removed has come back', async (
   }
 });
 
-test('the homepage offers the three choices and keeps business one click away', async () => {
+test('the homepage sells one service: the private driver with a car', async () => {
   for (const locale of LOCALES) {
     const html = await read(fileFor(url('home', locale)));
-    const c = home[locale];
-
-    // The balanced hero the brief asks for, not a dealership-only one.
-    // Compared as visible text: service keywords inside it are links.
-    const leadHtml = /<p class="lead">([\s\S]*?)<\/p>/.exec(html)[1];
-    assert.equal(leadHtml.replace(/<[^>]+>/g, ''), escapeHtml(c.lead), `${locale}: the hero lead is not the briefed one`);
-    for (const l of c.leadLinks || []) {
-      assert.ok(leadHtml.includes(`<a href="${serviceUrl(l.service, locale)}">${escapeHtml(l.text)}</a>`),
-        `${locale}: "${l.text}" in the lead does not link to its service page`);
+    const main = /<main[^>]*>([\s\S]*?)<\/main>/.exec(html)[1];
+    // No car-transfer cards, links or form: those live in the Services menu.
+    for (const key of soldKeys) {
+      assert.equal(main.includes(`href="${serviceUrl(key, locale)}`), false, `${locale}: the main page still sells ${key}`);
     }
-    assert.match(html, new RegExp(`class="accent">${c.h1Accent}</span>`), `${locale}: hero heading`);
-
-    // Every choice that is sold is on the page, each linking to its own
-    // service page and to the form with its own service preselected.
-    const sold = c.choices.filter((ch) => !isServiceGated(ch.key));
-    const cards = [...html.matchAll(/<li class="choice-card">[\s\S]*?<\/li>/g)].map((m) => m[0]);
-    assert.equal(cards.length, sold.length, `${locale}: ${cards.length} choice cards, expected ${sold.length}`);
-    for (const ch of sold) {
-      const card = cards.find((x) => x.includes(escapeHtml(ch.title)));
-      assert.ok(card, `${locale}: no card for ${ch.key}`);
-      assert.ok(card.includes(`href="${serviceUrl(ch.key, locale)}"`), `${locale}: ${ch.key} card does not link its page`);
-      assert.ok(card.includes(`href="${ch.href}"`), `${locale}: ${ch.key} card does not preselect its service`);
-    }
-    // A gated choice is never advertised on the homepage.
-    for (const ch of c.choices.filter((x) => isServiceGated(x.key))) {
-      assert.equal(html.includes(escapeHtml(ch.title)), false, `${locale}: ${ch.key} is advertised while gated`);
-    }
-
-    // The business page keeps its visible link.
-    assert.ok(html.includes(escapeHtml(c.businessLine)), `${locale}: no line for business customers`);
-    assert.ok(html.includes(`href="${serviceUrl('business', locale)}"`), `${locale}: no link to the business page`);
+    assert.ok(main.includes(`href="${serviceUrl('chauffeur', locale)}"`), `${locale}: no link to the chauffeur page`);
+    assert.equal(html.includes('id="float-cta"'), false, `${locale}: a floating button competes with the form`);
   }
 });
 
-test('the homepage follows the brief: choices, trust, steps, proof, FAQ, CTA', async () => {
+test('the Services menu lists every group on every page, in the owner\'s order', async () => {
+  const order = ['chauffeur', 'personalDriver', 'relocation', 'workshopTransfer', 'business'];
+  for (const p of pages) {
+    const html = await read(fileFor(p.path));
+    const menu = /<div class="nav-menu"[\s\S]*?<\/nav>/.exec(html)[0].split('nav-sheet-actions')[0];
+    const links = [...menu.matchAll(/<li><a href="([^"]+)"><span class="mi-name">/g)].map((m) => m[1]);
+    assert.deepEqual(links, order.map((k) => serviceUrl(k, p.locale)), p.path);
+    assert.equal((menu.match(/class="menu-head"/g) || []).length, 3, p.path);
+  }
+});
+
+test('what the main page said about car transfers is still on the site', async () => {
   for (const locale of LOCALES) {
-    const html = await read(fileFor(url('home', locale)));
-    const c = home[locale];
-    // In this order, each one present exactly once.
-    const order = [c.choicesTitle, c.trustTitle, c.stepsTitle, c.proofTitle, c.faqTitle]
-      .map((title) => html.indexOf(escapeHtml(plainAccent(title))));
-    for (const [i, at] of order.entries()) assert.ok(at > 0, `${locale}: section ${i + 1} is missing`);
-    for (let i = 1; i < order.length; i++) {
-      assert.ok(order[i] > order[i - 1], `${locale}: the sections are out of the briefed order`);
-    }
-    assert.match(html, /<section class="cta-band">/, `${locale}: no final CTA`);
-
-    // Three trust points and three booking steps, no more.
-    assert.equal(c.trustPoints.length, 3, `${locale}: ${c.trustPoints.length} trust points`);
-    assert.equal(c.bookingSteps.length, 3, `${locale}: ${c.bookingSteps.length} booking steps`);
-    for (const point of c.trustPoints) {
-      assert.ok(html.includes(escapeHtml(point.t)), `${locale}: trust point "${point.t}" missing`);
-    }
-
-    // 350-550 words of useful copy, per the brief - the page's own content,
-    // not the header, the menus and the footer that every page repeats.
-    const main = /<main[^>]*>([\s\S]*?)<\/main>/.exec(html)[1];
-    const words_ = main.replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<[^>]+>/g, ' ')
-      .replace(/\s+/g, ' ').trim().split(' ').length;
-    // The ceiling rose from 600 when the owner added a service card and a
-    // second hero link (brief, December 2026).
-    assert.ok(words_ >= 320 && words_ <= 640, `${locale}: ${words_} words of homepage copy`);
+    const move = await read(fileFor(serviceUrl('relocation', locale)));
+    const { record } = services.find((s) => s.key === 'relocation')[locale];
+    for (const s of [record.title, record.body, ...record.points]) assert.ok(move.includes(escapeHtml(s)), `${locale}: ${s}`);
+    const faq = await read(fileFor(url('faq', locale)));
+    const cost = { fi: 'Oma kuljettaja maksaa 55 €/tunti, vähintään 3 tuntia. Saat kiinteän hinnan ennen ajoa.', en: 'A personal driver costs €55 per hour, minimum 3 hours. You get a fixed price before the drive.', sv: 'En personlig förare kostar 55 € per timme, minst 3 timmar. Du får ett fast pris före körningen.' };
+    assert.ok(faq.includes(cost[locale]), `${locale}: the own-car price answer`);
   }
 });
 
@@ -220,7 +186,7 @@ test('the quote form is six fields, and quotes nothing', async () => {
 
     // Every sold service can be carried in by a link.
     const cfg = JSON.parse(/<script id="booking-config"[^>]*>([\s\S]*?)<\/script>/.exec(html)[1]);
-    assert.deepEqual(Object.keys(cfg.services), (locale === 'sv' ? [] : ['chauffeur']).concat(soldKeys), locale);
+    assert.deepEqual(Object.keys(cfg.services), ['chauffeur'].concat(soldKeys), locale);
 
     assert.equal(/\d+\s*€|€\d/.test(form), false, `${locale}: the quote form shows a price`);
     // And it says what it is: an enquiry, not a booking, answered in 24 hours.
@@ -292,7 +258,7 @@ test('every sold service page says the customer does not travel and shows its pr
 });
 
 test('prices agree across the price list, the service pages and the schema', async () => {
-  for (const locale of ['fi', 'en']) {
+  for (const locale of LOCALES) {
     const text = (await read(fileFor(url('pricing', locale)))).replace(/<[^>]+>/g, '');
     const l = priceList[locale];
     for (const s of [l.lead, ...[l.chauffeur, l.ownCar].flatMap((x) => [x.title, x.intro, ...x.rows.flat(), ...x.notes.flat()]),
@@ -609,31 +575,18 @@ test('the header marks the section the page actually belongs to', async () => {
   }
 });
 
-test('the homepage hero is a photograph, preloaded, in two widths', async () => {
+test('the hero photograph is light, preloaded and in two crops', async () => {
   for (const locale of LOCALES) {
-    const html = await read(fileFor(url('home', locale)));
-    const hero = /<div class="hero-bg"[\s\S]*?<\/div>/.exec(html);
-    assert.ok(hero, `${locale} homepage has no hero background`);
-
-    // The reel is gone: no video element, no .mp4 anywhere on the page.
-    assert.equal(/<video/.test(html), false, `${locale} homepage still carries a video`);
-    assert.equal(/\.mp4/.test(html), false, `${locale} homepage still references the reel`);
-
-    const img = /<img class="hero-photo"[^>]*>/.exec(hero[0]);
-    assert.ok(img, `${locale} hero has no photograph`);
-    assert.match(img[0], /fetchpriority="high"/, `${locale} hero photo is not prioritised`);
-    assert.match(img[0], /width="1600" height="900"/, `${locale} hero photo reserves no space`);
-    assert.match(img[0], /srcset="[^"]*1000w,[^"]*1600w"/, `${locale} hero photo has no small variant`);
-    assert.ok(hero[0].includes('<span class="hero-scrim">'), `${locale} hero lost its scrim`);
-
-    // Preloaded, because it is the largest paint on the page.
-    assert.match(html, /<link rel="preload" as="image" href="\/assets\/hero-chauffeur-2026\.jpg"[^>]*imagesrcset=/,
-      `${locale} hero photo is not preloaded`);
+    for (const id of ['home', 'service:chauffeur']) {
+      const html = await read(fileFor(url(id, locale)));
+      const pic = /<picture>[\s\S]*?<\/picture>/.exec(html)[0];
+      assert.match(pic, /<source media="\(max-width:760px\)" type="image\/webp" srcset="\/assets\/chauffeur\/helsinki-night-900\.webp">/);
+      assert.match(pic, /<img [^>]*alt="" width="2000" height="1200" fetchpriority="high"/);
+      assert.equal((html.match(/<link rel="preload" as="image" type="image\/webp"/g) || []).length, 2, `${locale} ${id}`);
+    }
   }
-
-  // Both files exist and stay small enough to be a hero, not a download.
-  for (const [file, limit] of [['assets/hero-chauffeur-2026.jpg', 400], ['assets/hero-chauffeur-2026-1000.jpg', 200]]) {
-    const { size } = await stat(join(ROOT, file));
+  for (const [file, limit] of [['helsinki-night-2000.webp', 150], ['helsinki-night-900.webp', 60]]) {
+    const { size } = await stat(join(ROOT, 'assets/chauffeur', file));
     assert.ok(size > 0 && size < limit * 1024, `${file} is ${Math.round(size / 1024)}kB, over the ${limit}kB budget`);
   }
 });
@@ -652,12 +605,6 @@ test('the detailed B2B content lives on the business page, not the homepage', as
     }
   }
 });
-
-/** The part of a heading before its *accent*: that much is contiguous text in
-    the rendered HTML, while the accent itself sits inside an <em>. */
-function plainAccent(title) {
-  return title.split('*')[0].trim() || title.replace(/\*/g, '');
-}
 
 function escapeHtml(s) {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')

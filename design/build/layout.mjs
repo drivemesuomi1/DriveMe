@@ -11,7 +11,7 @@
 import { ORIGIN, brand, nav, headerNav, ui, words, footer as footerContent, menuGroups, LOCALES } from '../content/site.mjs';
 import { byKey, services } from '../content/services.mjs';
 import { isServiceGated } from '../api/_lib/gates.js';
-import { listPrice, servicesOfType } from '../api/_lib/pricing.js';
+import { listPrice } from '../api/_lib/pricing.js';
 import { routes, url, serviceUrl } from './routes.mjs';
 
 export const esc = (s) => String(s ?? '')
@@ -89,7 +89,7 @@ ${canonical ? `<meta property="og:url" content="${esc(canonical)}">` : ''}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,400&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/site.css?v=9">
+<link rel="stylesheet" href="/assets/site.css?v=10">
 ${o.noindex ? '<meta name="robots" content="noindex,follow">\n' : ''}${o.headExtra || ''}
 <script type="application/ld+json">
 ${JSON.stringify(schema.length === 1 ? schema[0] : schema, null, 0)}
@@ -97,15 +97,16 @@ ${JSON.stringify(schema.length === 1 ? schema[0] : schema, null, 0)}
 </head>
 <body>
 <a class="skip" href="#main">${esc(t.skip)}</a>
-${header(o.locale, o.navKey, o.id, o.langTargets)}
+${header(o.locale, o.navKey, o.id, o.langTargets, o.cta)}
 <main id="main">
 ${o.body}
 </main>
 ${footer(o.locale)}
 ${/* Not on the request page itself: there the floating CTA points at the page
-      the visitor is already reading, competing with the form's own submit. */
-  o.id === 'booking' ? '' : `<a class="btn btn-accent float-cta" id="float-cta" href="${o.floatCta ? o.floatCta.href : t.bookHref}">${esc(o.floatCta ? o.floatCta.label : t.requestPrice)} <span class="arrow" aria-hidden="true">→</span></a>`}
-<script src="/assets/site.js?v=6" defer></script>
+      the visitor is already reading, competing with the form's own submit.
+      The same goes for the two pages that end in the form (floatCta: false). */
+  o.id === 'booking' || o.floatCta === false ? '' : `<a class="btn btn-accent float-cta" id="float-cta" href="${o.floatCta ? o.floatCta.href : t.bookHref}">${esc(o.floatCta ? o.floatCta.label : t.requestPrice)} <span class="arrow" aria-hidden="true">→</span></a>`}
+<script src="/assets/site.js?v=7" defer></script>
 <!-- Speculation Rules: prefetch a same-site page when the visitor starts to
      reach for its link (moderate = hover or pointer-down), so the next page
      paints sooner. Prefetch only - never prerender - so no script runs, no
@@ -120,8 +121,13 @@ ${o.bodyEnd || ''}
 `;
 }
 
-function header(locale, navKey, id, langTargets) {
+/** A price never leaves its euro sign on the next line. */
+export const noBreakPrice = (html) => html.replace(/(\d) €/g, '$1&nbsp;€');
+
+// cta: the quote button of a page that carries the form itself.
+function header(locale, navKey, id, langTargets, cta) {
   const t = ui[locale];
+  const quote = cta || { href: t.bookHref, label: t.bookCta };
   const items = nav[locale].filter((n) => headerNav.includes(n.key)).map((n) => {
     const current = n.key === navKey ? ' aria-current="page"' : '';
     if (!n.menu) return `<li><a href="${n.href}"${current}>${esc(n.label)}</a></li>`;
@@ -164,7 +170,7 @@ function header(locale, navKey, id, langTargets) {
     <nav class="site-nav" id="site-nav" aria-label="${esc(t.menu)}">
       <ul>${items}</ul>
       <div class="nav-sheet-actions">
-        <a class="btn btn-primary" href="${t.bookHref}">${esc(t.requestMove)} <span class="arrow" aria-hidden="true">→</span></a>
+        <a class="btn btn-primary" href="${quote.href}">${esc(quote.label)} <span class="arrow" aria-hidden="true">→</span></a>
         <a class="btn btn-ghost" href="tel:${brand.phoneHref}">${esc(t.callUs)} ${esc(brand.phone)}</a>
         <div class="lang-sheet-row">
           <span class="lang-sheet-label">${esc(t.language)}</span>
@@ -174,7 +180,7 @@ function header(locale, navKey, id, langTargets) {
     </nav>
     <div class="head-actions">
       ${langSwitch(locale, per, 'lang-head')}
-      <a class="btn btn-primary btn-sm btn-cta" href="${t.bookHref}">${esc(t.bookCta)} <span class="arrow" aria-hidden="true">→</span></a>
+      <a class="btn btn-primary btn-sm btn-cta" href="${quote.href}">${esc(quote.label)} <span class="arrow" aria-hidden="true">→</span></a>
       <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
         <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
         ${esc(t.menu)}
@@ -236,42 +242,19 @@ function langSwitch(locale, per, variant) {
 }
 
 /**
- * The services drop-down: the two things DriveMe sells now, so a visitor
- * reaches the exact page in one move instead of landing on the hub first.
- *
- * Journeys with the customer in the car are listed too, now that Gate A is
- * cleared.
+ * The services drop-down: three groups, by who brings the car. No prices in
+ * it, and a gated service is never listed. On a phone the same groups stand
+ * open at the top of the menu (site.css). The business transfers are reached
+ * from the business page.
  */
 function servicesMenu(locale, navItem) {
-
-  // No price in the menu. A starting figure next to a service name, before
-  // anyone has said where the car is going, is the "Espoo to Rovaniemi, still
-  // 89 EUR" problem in a smaller box: the prices live on the price list and
-  // the service pages, where the route can be described (client feedback,
-  // 10 Oct 2026).
-  const item = (key) => `<li><a href="${serviceUrl(key, locale)}">
-      <span class="mi-name">${esc(byKey[key][locale].nav)}</span>
-    </a></li>`;
-
-  /* The three customer paths the brief names, then the service transfer, then
-     the business transfers for the visitor who came for one of those. A gated
-     service is never listed. */
-  const sold = (type) => servicesOfType(type).filter((k) => !isServiceGated(k));
-  // The private driver with a car leads (owner's brief, December 2026), in the
-  // languages that have a page for it.
-  const has = (k) => Boolean(byKey[k][locale]);
-  const keys = ['chauffeur'].filter((k) => has(k) && !isServiceGated(k)).concat(
-    ['relocation'],
-    sold('passenger').filter((k) => k !== 'chauffeur'),
-    sold('appointment_run'),
-    sold('general_move').filter((k) => k !== 'relocation'),
-  );
-
-  // Nothing but the services: no blurb, no neighbouring column, no links to
-  // pages the header already carries. Every entry leads somewhere of its own.
+  const groups = menuGroups[locale].groups
+    .map((g) => ({ ...g, items: g.items.filter(([key]) => !isServiceGated(key)) }))
+    .filter((g) => g.items.length);
   return `<div class="nav-menu" id="menu-${navItem.key}" hidden>
     <div class="nav-menu-inner">
-      <ul class="menu-list">${keys.map(item).join('')}</ul>
+      ${groups.map((g) => `<div class="menu-col"><p class="menu-head">${esc(g.title)}</p>
+      <ul class="menu-list">${g.items.map(([key, label]) => `<li><a href="${serviceUrl(key, locale)}"><span class="mi-name">${esc(label)}</span></a></li>`).join('')}</ul></div>`).join('\n      ')}
     </div>
   </div>`;
 }
@@ -301,7 +284,7 @@ function footer(locale) {
         <h3>${esc(c.title)}</h3>
         <ul>${c.keys.map((k) => {
     const s = byKey[k];
-    return `<li><a href="${serviceUrl(k, locale)}">${esc(s[locale].nav)}</a></li>`;
+    return `<li><a href="${serviceUrl(k, locale)}">${noBreakPrice(esc(s[locale].footerLabel || s[locale].nav))}</a></li>`;
   }).join('')}</ul>
       </div>`).join('');
 

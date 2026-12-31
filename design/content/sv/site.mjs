@@ -14,6 +14,8 @@
  * company relies on them.
  */
 
+import { priceList } from '../price-list.mjs';
+
 export const nav = [
   { key: 'services', label: 'Tjänster', href: '/sv/tjanster/', menu: 'move' },
   { key: 'serviceTransfers', label: 'Serviceflyttar', href: '/sv/serviceflytt/' },
@@ -27,18 +29,13 @@ export const nav = [
 ];
 
 export const menuGroups = {
-  appointment: 'Serviceflyttar',
-  appointmentIntro: 'En flytt, till vilken bokad biltjänst som helst och tillbaka.',
   destinations: 'Vad flytten passar för',
-  move: 'Bilflyttar',
-  moveIntro: 'En körduglig bil från en plats till en annan, med dokumenterad överlämning.',
-  passenger: 'Förartjänst',
-  how: 'Så fungerar det',
-  business: 'Mer',
-  all: 'Alla tjänster',
-  pricing: 'Priser',
-  safety: 'Säkerhet',
-  faq: 'Vanliga frågor',
+  // The drop-down: who brings the car decides the group (owner, 30 December 2026).
+  groups: [
+    { title: 'Förare och bil', items: [['chauffeur', 'Privatchaufför']] },
+    { title: 'Förare till din egen bil', items: [['personalDriver', 'Personlig förare'], ['relocation', 'Bilflytt'], ['workshopTransfer', 'Servicebesök']] },
+    { title: 'För företag', items: [['business', 'Bilflytt för företag']] },
+  ],
 };
 
 export const ui = {
@@ -127,9 +124,7 @@ export const statusModel = [
 ];
 
 export const cancellation = [
-  'Avgiftsfri avbokning minst 24 timmar före den bekräftade upphämtningen.',
-  'Mindre än 24 timmar före upphämtningen: 50 % av priset.',
-  'Efter att föraren åkt, eller om kunden eller leverantören inte är på plats: hela priset.',
+  ...priceList.sv.cancellation.sentences,
   'Tredje partens avbokningsavgifter regleras alltid av kundens separata avtal med den leverantören.',
 ];
 
@@ -146,9 +141,9 @@ export const footer = {
   tagline: 'En förare för din bil i huvudstadsregionen. Du behöver inte åka med.',
   groupLine: 'En del av Mansio Group',
   columns: [
-    { title: 'Bilflyttar för företag', keys: ['branchTransfer', 'homeDelivery', 'purchasedCarPickup'] },
+    { title: 'Förartjänster', keys: ['chauffeur', 'personalDriver'] },
     { title: 'Flyttar och servicekörningar', keys: ['workshopTransfer', 'relocation'] },
-    { title: 'Andra tjänster', keys: ['business', 'personalDriver'] },
+    { title: 'Bilflyttar för företag', keys: ['business', 'branchTransfer', 'homeDelivery', 'purchasedCarPickup'] },
   ],
   legalLinks: [
     { label: 'Blogg', href: '/sv/blogg/' },
@@ -177,6 +172,7 @@ export const words = {
   companyEmail: 'E-post: ',
   companyArea: 'Serviceområde: ',
   coverageBody: (areas) => `Vi betjänar ${areas}, och bilen hämtas alltid där. En längre flytt till annan ort i Finland prissätts separat.`,
+  ctaBodyPassenger: 'Berätta tidtabellen, rutten och antalet passagerare. Du får ett fast pris före bokningen.',
   ctaBody: 'Berätta var bilen finns och vart den ska. Vi bekräftar ett fast pris före körningen.',
   registerInterest: 'Anmäl ditt intresse',
   interestTitle: 'Berätta om ditt intresse',

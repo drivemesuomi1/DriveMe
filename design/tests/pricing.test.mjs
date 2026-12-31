@@ -26,10 +26,10 @@ test('the prices are the owner\'s list of 30 December 2026', () => {
   assert.deepEqual([toAirport, fromAirport, singleTripFrom, hour, minHours, day, porvooFrom, tampereTurkuFrom, kmPerHour, extraKm, waitFee, waitUnitMinutes],
     [99, 119, 89, 79, 3, 590, 149, 390, 20, '1.50', 20, 15]);
   assert.deepEqual(OWN_DRIVER, { homeFrom: 119, hour: 55, minHours: 3 });
-  assert.deepEqual([WAITING.unitFee, WAITING.unitMinutes, WAITING.waitReturnIncludedMinutes], [25, 30, 60]);
+  assert.deepEqual([WAITING.unitFee, WAITING.unitMinutes, WAITING.waitReturnIncludedMinutes, WAITING.pickupIncludedMinutes], [25, 30, 60, 15]);
   assert.deepEqual(COMPANY, { minTrips: 5, discountPct: 10 });
   assert.deepEqual(PREMIUMS, { night: { pct: 25, fromHour: 22, toHour: 6 }, sunday: { pct: 25 }, publicHoliday: { pct: 25 } });
-  assert.equal(listPrice('chauffeur'), null);
+  assert.deepEqual(listPrice('chauffeur'), { amount: 89, from: true, per: 'job' });
 });
 
 test('journeys are quoted per route; car moves have a starting price', () => {
@@ -124,6 +124,11 @@ test('waiting beyond the included hour costs 25 € for each started 30 minutes'
   const waitLine = over.lines.find((l) => l.key === 'waiting');
   assert.equal(waitLine.minutes, 30, 'part of a unit bills the whole unit');
   assert.equal(waitLine.amount, 25);
+});
+
+test('the first 15 minutes at pickup are free on an own-car move', () => {
+  assert.equal(quote({ product: 'oneWay', waitMinutes: 15, when: TUE_10 }).total, 89);
+  assert.equal(quote({ product: 'oneWay', waitMinutes: 16, when: TUE_10 }).total, 89 + 25);
 });
 
 test('wait-and-return and the inspection run include a full hour of waiting', () => {

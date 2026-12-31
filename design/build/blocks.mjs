@@ -9,7 +9,7 @@
 
 import {
   brand, ui, words, disclaimer, acknowledgements, eligibility as eligibilityCopy,
-  refusal, cancellation, statusModel, launchGates, gateNotice, supplyNotice, screening, trustStrip,
+  refusal, cancellation, statusModel, launchGates, gateNotice, supplyNotice, screening,
 } from '../content/site.mjs';
 import { isServiceGated, SERVICE_GATES } from '../api/_lib/gates.js';
 import { byKey } from '../content/services.mjs';
@@ -43,20 +43,6 @@ const TRUST_ICONS = {
   pin: '<path d="M12 21s6.5-5.6 6.5-10.2A6.5 6.5 0 0 0 5.5 10.8C5.5 15.4 12 21 12 21z"/><circle cx="12" cy="10.6" r="2.4"/>',
   key: '<circle cx="8" cy="15" r="4.2"/><path d="m11 12 8.5-8.5"/><path d="m16 7 2.5 2.5"/><path d="m18.5 4.5 2 2"/>',
 };
-
-/**
- * The hero trust bar: a full-width band across the foot of the hero, one
- * verified claim per cell, hairline dividers between them.
- */
-export function trustBar(locale) {
-  return `<div class="trust-bar">
-    <ul class="trust-bar-inner">${trustStrip[locale].map((item) => `<li>
-      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor"
-           stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${TRUST_ICONS[item.icon]}</svg>
-      <span>${esc(item.label)}</span>
-    </li>`).join('')}</ul>
-  </div>`;
-}
 
 /** One trust-bar glyph on its own, for panels outside the hero band. */
 export const trustIcon = (name) =>
@@ -255,7 +241,7 @@ const GATE_COPY = {
     chauffeurSupply: {
       title: 'Auto kuljettajalla - kaluston ja luvan varmistus',
       open: 'Palvelussa auto tulee meiltä, ei asiakkaalta. Ennen kuin avaamme sen, varmistamme auton tai kumppanin, todellisen matkustaja- ja matkatavarakapasiteetin, kuljettajien saatavuuden, palvelua koskevat luvat, vakuutuksen ja matkustajapalvelun ehdot. Emme julkaise kuvia tai esimerkkihintoja ennen kuin ne pitävät paikkansa.',
-      cleared: 'Auto kuljettajalla -palvelu on avattu: auton tai kumppanin saatavuus, kapasiteetti, kuljettajat, luvat, vakuutus ja matkustajapalvelun ehdot on varmistettu. Hinnat ovat hinnastossa, ja vahvistamme kiinteän hinnan kirjallisesti ennen matkaa.',
+      cleared: 'Yksityiskuljettaja ja auto -palvelu on varattavissa. Kuljettajalla on taksinkuljettajan ajolupa ja Mansio Group Oy:llä on taksiliikennelupa. Vahvistamme saatavuuden ja kiinteän hinnan kirjallisesti ennen matkaa.',
     },
     custodyInsurance: {
       title: 'Vakuutus asiakkaan autolle DriveMen hallussa',
@@ -282,7 +268,7 @@ const GATE_COPY = {
     chauffeurSupply: {
       title: 'Chauffeur with a vehicle - supply and permissions',
       open: 'In this service the vehicle comes from us rather than from the customer. Before we open it we confirm the vehicle or the partner supplying it, the real passenger and luggage capacity, driver availability, the permissions that apply, insurance for that service and the passenger terms. We publish no photographs and no example prices until they are true.',
-      cleared: 'The chauffeur service is open: vehicle or partner supply, capacity, drivers, permissions, insurance and passenger terms are confirmed. Prices are in the price list, and we confirm a fixed price in writing before the trip.',
+      cleared: 'The private driver with a car service can be booked. The driver holds a Finnish taxi driver\'s licence and Mansio Group Oy holds a taxi licence. We confirm availability and a fixed price in writing before the trip.',
     },
     custodyInsurance: {
       title: 'Insurance for customers\u2019 vehicles in DriveMe custody',
@@ -309,7 +295,7 @@ const GATE_COPY = {
     chauffeurSupply: {
       title: 'Bil med chaufför - fordon och tillstånd',
       open: 'I den här tjänsten kommer bilen från oss, inte från kunden. Innan vi öppnar den säkerställer vi bilen eller partnern, den verkliga passagerar- och bagagekapaciteten, förarnas tillgänglighet, de tillstånd som gäller, försäkringen för tjänsten och villkoren för persontransport. Vi publicerar inga bilder eller exempelpriser förrän de stämmer.',
-      cleared: 'Tjänsten bil med chaufför är öppen: fordon eller partner, kapacitet, förare, tillstånd, försäkring och villkor för persontransport är bekräftade.',
+      cleared: 'Tjänsten privatchaufför med bil kan bokas. Föraren har körtillstånd för taxiförare och Mansio Group Oy har taxitrafiktillstånd. Vi bekräftar tillgänglighet och ett fast pris skriftligt före resan.',
     },
     custodyInsurance: {
       title: 'Försäkring för kundens bil i DriveMes vård',

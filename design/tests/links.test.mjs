@@ -10,11 +10,11 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { url, serviceUrl, fileFor, LOCALES } from '../build/routes.mjs';
-import { home } from '../content/pages.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const CORE = ['relocation', 'workshopTransfer', 'personalDriver'];
-const MAIN = ['home', 'services', 'pricing', 'how', 'faq', 'contact', 'about', 'safety', 'terms'];
+// The front page sells the chauffeur service only (owner, 30 December 2026).
+const MAIN = ['services', 'pricing', 'how', 'faq', 'contact', 'about', 'safety', 'terms'];
 
 test('every main page links to the core services from its own content', async () => {
   for (const locale of LOCALES) {
@@ -25,17 +25,5 @@ test('every main page links to the core services from its own content', async ()
         assert.ok(main.includes(`href="${serviceUrl(key, locale)}"`), `${url(id, locale)} does not link to ${serviceUrl(key, locale)}`);
       }
     }
-  }
-});
-
-test('the homepage lead links its service keywords in every language', async () => {
-  for (const locale of LOCALES) {
-    // Finnish and English lead with the two driver services since the owner's
-    // brief of December 2026; the transfers are linked further down the page.
-    const keys = locale === 'sv' ? CORE : ['chauffeur', 'personalDriver'];
-    assert.ok((home[locale].leadLinks || []).length >= keys.length, `${locale} homepage lead has no service links`);
-    const html = await readFile(join(ROOT, fileFor(url('home', locale))), 'utf8');
-    const lead = /<p class="lead">([\s\S]*?)<\/p>/.exec(html)[1];
-    for (const key of keys) assert.ok(lead.includes(`href="${serviceUrl(key, locale)}"`), `${locale} lead misses ${key}`);
   }
 });

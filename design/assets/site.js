@@ -33,6 +33,11 @@
     toggle.addEventListener('click', function () {
       setNavOpen(!nav.classList.contains('open'));
     });
+    // A link to a section of this same page (the quote form) loads nothing,
+    // so the menu has to get out of the way itself.
+    nav.addEventListener('click', function (e) {
+      if (e.target.closest && e.target.closest('a[href^="#"]')) setNavOpen(false);
+    });
     // Tapping the dimmed page closes the menu, as in any app menu.
     if (backdrop) backdrop.addEventListener('click', function () { setNavOpen(false); });
     // Phones fire resize while scrolling, as the address bar hides and

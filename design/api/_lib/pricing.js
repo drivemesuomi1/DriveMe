@@ -85,6 +85,8 @@ export const COMPANY = { minTrips: 5, discountPct: 10 };
 
 /** Waiting on jobs in the customer's own car. */
 export const WAITING = {
+  // At pickup, on every other own-car job.
+  pickupIncludedMinutes: 15,
   // An inspection, or a service visit where the driver waits.
   waitReturnIncludedMinutes: 60,
   // Beyond that: a fee for each started unit.
@@ -196,7 +198,7 @@ export function quote(input) {
   // Waiting the customer has already asked for, beyond what the product includes.
   const included = input.product === 'waitReturn' || input.product === 'inspection'
     ? WAITING.waitReturnIncludedMinutes
-    : 0;
+    : WAITING.pickupIncludedMinutes;
   const extraWait = Math.max(0, (input.waitMinutes || 0) - included);
   if (extraWait > 0) {
     const units = Math.ceil(extraWait / WAITING.unitMinutes);
@@ -289,6 +291,7 @@ export const SERVICE_PRODUCTS = Object.fromEntries(Object.entries(SERVICES).map(
  */
 export function listPrice(serviceKey) {
   if (serviceKey === 'personalDriver') return { amount: OWN_DRIVER.hour, from: false, per: 'hour' };
+  if (serviceKey === 'chauffeur') return { amount: CHAUFFEUR.singleTripFrom, from: true, per: 'job' };
   if (serviceKey === 'workshopTransfer') return { amount: PRODUCTS.waitReturn.from, from: true, per: 'job' };
   const p = PRODUCTS[SERVICE_PRODUCTS[serviceKey]?.default];
   return p && !p.quote ? { amount: p.from, from: !p.exact, per: 'job' } : null;

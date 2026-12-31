@@ -342,9 +342,29 @@ for (const s of services) {
   s.sv = SV[s.key];
 }
 
+/* What every job records. It stood on the main page until that became the
+   chauffeur page (owner, 30 December 2026); the car transfer page keeps it. */
+Object.entries({
+  fi: {
+    title: 'Dokumentoitu nouto ja luovutus',
+    body: 'Aikaleimatut kuvat, mittarilukema ja kuittaus siitä, kuka auton vastaanotti ja milloin. Jokaisesta ajosta jää dokumentaatio, jonka saat pyytäessäsi nähtäväksi.',
+    points: ['Kuvat auton kunnosta noudossa ja luovutuksessa', 'Mittarilukema sekä polttoaine- tai lataustaso molemmissa päissä', 'Kirjattu tieto siitä, kuka auton luovutti ja kuka vastaanotti', 'Kirjallinen vahvistus kuljettajasta, ajasta ja hinnasta'],
+  },
+  en: {
+    title: 'Documented collection and handover',
+    body: 'Timestamped photos, the mileage, and a record of who received the car and when. You can ask to see the record of every drive.',
+    points: ['Photographs of the car at collection and at handover', 'Mileage and fuel or charge level at both ends', 'A record of who released the car and who received it', 'Written confirmation of the driver, the time and the price'],
+  },
+  sv: {
+    title: 'Dokumenterad upphämtning och överlämning',
+    body: 'Tidsstämplade bilder, mätarställning och en notering om vem som tog emot bilen och när. Varje körning dokumenteras, och du kan be att få se dokumentationen.',
+    points: ['Bilder på bilen vid upphämtning och överlämning', 'Mätarställning och bränsle- eller laddningsnivå i båda ändar', 'En notering om vem som lämnade över bilen och vem som tog emot den', 'Skriftlig bekräftelse på förare, tid och pris'],
+  },
+}).forEach(([l, record]) => { services.find((s) => s.key === 'relocation')[l].record = record; });
+
 export const byKey = Object.fromEntries(services.map((s) => [s.key, s]));
 // Named here so menus, cards and the form can find it, but kept out of
-// `services`: it has its own page layout and no Swedish text (content/chauffeur.mjs).
+// `services`: it has its own page layout (content/chauffeur.mjs).
 byKey.chauffeur = chauffeur;
 
 /** Services offered in the "Take care of my car" path of the booking flow. */

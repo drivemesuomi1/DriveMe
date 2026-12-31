@@ -96,35 +96,25 @@ export const nav = {
   ],
 };
 
-/** Headings inside the services drop-down: the two things sold now. */
+/** The services drop-down: its three groups, and the label of each link. */
 export const menuGroups = {
   fi: {
-    appointment: 'Huoltosiirrot',
-    appointmentIntro: 'Yksi siirto, minkä tahansa varatun autopalvelun luo ja takaisin.',
     destinations: 'Mihin siirto sopii',
-    move: 'Autonsiirrot',
-    moveIntro: 'Ajokuntoinen auto paikasta toiseen, dokumentoidulla luovutuksella.',
-    passenger: 'Kuljettajapalvelu',
-    business: 'Yrityksille',
-    all: 'Kaikki palvelut',
-    how: 'Näin se toimii',
-    pricing: 'Hinnasto',
-    safety: 'Turvallisuus',
-    faq: 'Usein kysyttyä',
+    // The drop-down: who brings the car decides the group (owner, 30 December 2026).
+    groups: [
+      { title: 'Kuljettaja ja auto', items: [['chauffeur', 'Yksityiskuljettaja']] },
+      { title: 'Kuljettaja omaan autoosi', items: [['personalDriver', 'Oma kuljettaja'], ['relocation', 'Auton siirto'], ['workshopTransfer', 'Huoltosiirto']] },
+      { title: 'Yrityksille', items: [['business', 'Autonsiirrot yrityksille']] },
+    ],
   },
   en: {
-    appointment: 'Service transfers',
-    appointmentIntro: 'One transfer, to any booked car service and back again.',
     destinations: 'What it covers',
-    move: 'Vehicle transfers',
-    moveIntro: 'A roadworthy car from one place to another, handover documented.',
-    passenger: 'Driver service',
-    business: 'For companies',
-    all: 'All services',
-    how: 'How it works',
-    pricing: 'Pricing',
-    safety: 'Safety',
-    faq: 'FAQ',
+    // The drop-down: who brings the car decides the group (owner, 30 December 2026).
+    groups: [
+      { title: 'Driver and car', items: [['chauffeur', 'Chauffeur service']] },
+      { title: 'A driver for your own car', items: [['personalDriver', 'Personal driver'], ['relocation', 'Car transfer'], ['workshopTransfer', 'Service visit']] },
+      { title: 'For companies', items: [['business', 'Car transfers for companies']] },
+    ],
   },
 };
 

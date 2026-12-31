@@ -1,5 +1,5 @@
 /**
- * The standalone pages in Swedish: homepage, services hub, prices, how it
+ * The standalone pages in Swedish: services hub, prices, how it
  * works, safety, FAQ, terms, contact and the request page.
  *
  * Keyed exactly like content/pages.mjs and merged into it there. Prices come
@@ -11,186 +11,8 @@
  * counsel before the company relies on it.
  */
 
-import { PRODUCTS, OWN_DRIVER, WAITING, PREMIUMS } from '../../api/_lib/pricing.js';
-
-const fmt = (n) => `${n} €`;
-
-export const home = {
-  slug: 'sv',
-  title: 'Förartjänster och bilflyttar i Helsingfors | DriveMe',
-  description: 'En yrkesförare till din egen bil i huvudstadsregionen: bilflytt, körning till service eller besiktning och personlig förare. Fast pris före körningen.',
-  eyebrow: 'Förartjänster och bilflyttar',
-  h1: 'Förartjänster och bilflyttar',
-  h1Accent: 'Förartjänster',
-  h1Rest: 'och bilflyttar',
-  lead: 'En yrkesförare kör din egen bil: till en annan adress, till service eller besiktning, eller kör dig dit du ska. Berätta vad du behöver - du får en tydlig offert före bokningen.',
-  // Phrases in the lead that link to their service page (first occurrence).
-  leadLinks: [
-    { text: 'till en annan adress', service: 'relocation' },
-    { text: 'till service eller besiktning', service: 'workshopTransfer' },
-    { text: 'kör dig dit du ska', service: 'personalDriver' },
-  ],
-  primary: { label: 'Begär offert', href: '/sv/begar-offert/?kalla=home_hero' },
-  secondary: { label: 'Ring oss', href: 'tel:+358503572836' },
-  trustLine: 'Vi betjänar Helsingfors, Esbo, Vanda och Grankulla. En längre flytt därifrån till annan ort i Finland avtalas med separat offert.',
-
-  choicesTitle: 'Hur vi *kan hjälpa*',
-  choices: [
-    {
-      key: 'relocation',
-      title: 'Flytta min bil',
-      body: 'Vi hämtar din bil och kör den till den överenskomna adressen.',
-      href: '/sv/begar-offert/?tjanst=relocation&kalla=home_move',
-    },
-    {
-      key: 'personalDriver',
-      title: 'Förare till min bil',
-      body: 'Res i din egen bil med en professionell förare.',
-      href: '/sv/begar-offert/?tjanst=personalDriver&kalla=home_driver',
-    },
-  ],
-  businessLine: 'Bilhandel, leasing- eller vagnparksbolag? Vi sköter flyttar mellan verksamhetsställen, hemleveranser och hämtning av inköpta bilar enligt avtal.',
-
-  trustTitle: 'Det här kan du *lita på*',
-  trustPoints: [
-    {
-      t: 'Fast pris före körningen',
-      d: 'Du får en offert som anger priset och vad det omfattar. Vi debiterar inte mer utan en separat överenskommen ändring.',
-    },
-    {
-      t: 'Dokumenterad upphämtning och överlämning',
-      d: 'Tidsstämplade bilder, mätarställning och en notering om vem som tog emot bilen och när.',
-    },
-    {
-      t: 'Ett namngivet finländskt företag',
-      d: 'DriveMe är en tjänst från Mansio Group Oy. FO-nummer 3631044-9, kontor i Esbo.',
-    },
-  ],
-
-  stepsTitle: 'Så *går det till*',
-  bookingSteps: [
-    { t: 'Berätta vad du behöver', d: 'Rutten eller tidtabellen, bilen och dina kontaktuppgifter. Formuläret tar ungefär en minut.' },
-    { t: 'Du får en offert', d: 'Vi läser din förfrågan och skickar ett fast pris inom 24 timmar.' },
-    { t: 'Du godkänner, vi bekräftar', d: 'En bokning finns först när du godkänner offerten och får vår skriftliga bekräftelse.' },
-  ],
-
-  proofTitle: 'Varje uppdrag *dokumenteras*',
-  proofBody: 'Vi publicerar inga omdömen vi ännu inte har. Däremot dokumenteras varje körning, och du kan be att få se dokumentationen.',
-  proofPoints: [
-    'Bilder på bilen vid upphämtning och överlämning',
-    'Mätarställning och bränsle- eller laddningsnivå i båda ändar',
-    'En notering om vem som lämnade över bilen och vem som tog emot den',
-    'Skriftlig bekräftelse på förare, tid och pris',
-  ],
-
-  faqTitle: 'Vanliga *frågor*',
-  ctaTitle: 'Begär *offert*',
-  ctaBody: 'Berätta vad du behöver, så skickar vi ett fast pris inom 24 timmar. En offertförfrågan bekräftar ännu ingen bokning.',
-  offerTitle: 'Fyra sätt att *flytta era bilar*',
-  paths: [
-    {
-      key: 'branchTransfer',
-      label: 'Flytt mellan verksamhetsställen',
-      body: 'Vi flyttar kördugliga fordon mellan era verksamhetsställen enligt överenskommen tidtabell: säljlager, provkörningsbilar samt hyr- och företagsbilar.',
-      priceService: 'branchTransfer',
-      href: '/sv/begar-offert/?tjanst=branchTransfer&kalla=home_branch',
-      cta: 'Begär offert på flytt mellan ställen',
-      linkLabel: 'Flytt mellan verksamhetsställen',
-      linkHref: '/sv/bilflytt-mellan-verksamhetsstallen/',
-    },
-    {
-      key: 'homeDelivery',
-      label: 'Hemleverans',
-      body: 'Vi levererar den sålda bilen från er affär till kundens överenskomna adress. Upphämtning, leveranstid och överlämning avtalas på förhand.',
-      priceService: 'homeDelivery',
-      href: '/sv/begar-offert/?tjanst=homeDelivery&kalla=home_delivery',
-      cta: 'Begär offert på hemleverans',
-      linkLabel: 'Hemleverans till kunden',
-      linkHref: '/sv/hemleverans/',
-    },
-    {
-      key: 'purchasedCarPickup',
-      label: 'Hämtning av inköpt bil',
-      body: 'När er affär köper en bil av en privat säljare, en annan affär eller på auktion sköter vi hämtningen och flytten till den adress ni anger.',
-      priceService: 'purchasedCarPickup',
-      href: '/sv/begar-offert/?tjanst=purchasedCarPickup&kalla=home_purchase',
-      cta: 'Begär offert på hämtning',
-      linkLabel: 'Hämtning av inköpt bil',
-      linkHref: '/sv/hamtning-av-inkopt-bil/',
-    },
-    {
-      key: 'workshopTransfer',
-      label: 'Serviceflytt',
-      body: 'Vi hämtar bilen på överenskommen adress, kör den till det serviceställe ni väljer och returnerar den enligt överenskommelse. Arbetet avtalas direkt med leverantören.',
-      priceService: 'workshopTransfer',
-      href: '/sv/begar-offert/?tjanst=workshopTransfer&kalla=home_workshop',
-      cta: 'Begär offert på serviceflytt',
-      linkLabel: 'Serviceflytt',
-      linkHref: '/sv/serviceflytt/',
-    },
-  ],
-
-  trust: {
-    title: 'Vem kör *din bil*',
-    lead: 'DriveMe är en tjänst från Mansio Group Oy. Varje flytt lämnar en dokumenterad spårbarhet, och en riktig människa svarar när du hör av dig.',
-    providerTitle: 'Tjänsteleverantör',
-    areaTitle: 'Serviceområde',
-    contactTitle: 'Kontakt',
-    contactBody: 'Vi svarar på offertförfrågningar inom 24 timmar. Är det brådskande, ring oss.',
-  },
-
-  quick: {
-    title: 'Begär *offert på flytt*',
-    lead: 'Välj tjänst och lämna dina kontaktuppgifter. Vi hör av oss inom 24 timmar.',
-    service: 'Vilken flytt gäller det?',
-    moveOption: 'Flytt av bil till en annan adress',
-    submit: 'Begär offert',
-    note: 'En offertförfrågan bekräftar inte flytten. Vi bekräftar pris, tidtabell och förare separat.',
-  },
-
-  mosaic: {
-    title: 'DriveMes *flyttjänster*',
-    intro: 'En partner för bilbranschens logistik: flyttar mellan verksamhetsställen, hemleveranser, hämtning av inköpta bilar och serviceflyttar. Också enskilda flyttar för privatkunder.',
-    quote: 'Begär offert',
-    blurbs: {
-      branchTransfer: 'Fordon från ett verksamhetsställe till ett annat enligt tidtabell.',
-      homeDelivery: 'Den sålda bilen till kundens dörr, med dokumenterad överlämning.',
-      purchasedCarPickup: 'Den inköpta bilen från säljaren till er, med skicket registrerat.',
-      workshopTransfer: 'Till verkstad, besiktning eller tvätt och tillbaka igen.',
-      relocation: 'Bilen flyttad till en annan adress i huvudstadsregionen. Längre flyttar med separat offert.',
-      business: 'Återkommande flyttar med avtalad faktureringspraxis.',
-    },
-  },
-
-  benefitsTitle: 'Vad *offerten omfattar*',
-  benefits: [
-    { t: 'Avtalat pris före körningen', d: 'Du får en fast offert på rutten och tidtabellen innan föraren åker. Priset ändras inte mitt i uppdraget.' },
-    { t: 'Dokumenterad upphämtning och överlämning', d: 'Vi registrerar synligt skick, mätarställning och nycklar vid upphämtningen, och överlämningen kvitteras av den namngivna mottagaren.' },
-    { t: 'En kontaktperson', d: 'Samma person sköter offerten, tidtabellen och eventuella avvikelser. Ingen växlande jourdisk.' },
-  ],
-
-  howTitle: 'Så *går flytten till*',
-  priceTitle: 'Prissatt *enligt rutten*',
-  priceLead: 'Företagsflyttar prissätts enligt rutt, tidtabell och volym, och du får en fast offert före körningen. Serviceflyttar och enskilda flyttar följer den publicerade prislistan.',
-  priceKeys: ['relocation', 'workshopTransfer'],
-  handoverTitle: 'Ni lämnar nycklarna, *vi sköter körningen*',
-  handoverBody: 'Er personal stannar på jobbet. Föraren hämtar bilen på den överenskomna platsen, kör den dit den ska och registrerar varje överlämning.',
-  handoverPoints: [
-    'Upphämtning hos er, hos kunden eller hos säljaren',
-    'Skick, mätarställning och bränsle- eller laddningsnivå registreras vid upphämtningen',
-    'Föraren godkänner inga tilläggsarbeten för er räkning',
-    'I en flyttkörning transporteras inga passagerare',
-  ],
-  businessTitle: 'För bilhandel, leasing- och *fordonsbolag*',
-  businessBody: 'DriveMe hjälper bilhandlare, leasing- och fordonsbolag samt biluthyrare att sköta fordonsflyttarna utan att den egna personalen behöver köra. Begär offert på en enskild flytt eller diskutera återkommande körningar och avtalad fakturering.',
-  safetyTitle: 'Det här *dokumenterar vi*',
-  safetyBody: 'Varje flytt lämnar bevis: tidsstämplade bilder vid upphämtning och överlämning, mätarställning och bränsle- eller laddningsnivå samt uppgift om vem som tog emot bilen och när. Vi berättar öppet vad försäkrings- och tillståndsläget täcker just nu.',
-  otherTitle: 'Andra *behov*',
-  otherLinks: [
-    { label: 'Bilflytt för privatkunder', href: '/sv/bilflytt/' },
-    { label: 'Personlig förare i kundens egen bil', href: '/sv/personlig-forare/' },
-  ],
-};
+import { PRODUCTS, CHAUFFEUR, OWN_DRIVER } from '../../api/_lib/pricing.js';
+import { priceList } from '../price-list.mjs';
 
 export const servicesHub = {
   slug: 'sv/tjanster',
@@ -199,67 +21,26 @@ export const servicesHub = {
   h1: 'Bilflyttar och *servicekörningar*',
   lead: 'En förare kör din bil dit den ska. Du behöver inte åka med, och leverantören väljer du alltid själv.',
   groups: [
+    { title: 'Förartjänster', body: 'Privatchaufför med bil på beställning, eller en förare till kundens egen bil.', keys: ['chauffeur', 'personalDriver'] },
     { title: 'Bilflyttar för bilbranschen', body: 'Flyttar mellan verksamhetsställen, hemleveranser av sålda bilar och hämtning av inköpta bilar. Varje flytt lämnar en dokumenterad överlämning.', keys: ['branchTransfer', 'homeDelivery', 'purchasedCarPickup'] },
     { title: 'Serviceflyttar och enskilda flyttar', body: 'Bilen till bokad service, besiktning, däckbyte eller tvätt och tillbaka - eller en flytt från en adress till en annan.', keys: ['workshopTransfer', 'relocation'] },
-    { title: 'Andra tjänster', body: 'Återkommande flyttar med avtalad fakturering, och en förare i kundens egen bil när en passagerare följer med.', keys: ['business', 'personalDriver'] },
+    { title: 'Andra tjänster', body: 'Återkommande flyttar med avtalad fakturering.', keys: ['business'] },
   ],
 };
 
-const priceRows = [
-  ['Bilen körd till en annan adress', `från ${fmt(PRODUCTS.oneWay.from)}`, 'En upphämtning och en leverans', 'Beroende på rutt och tidpunkt', '/sv/bilflytt/'],
-  ['Upphämtning och retur senare', `från ${fmt(PRODUCTS.pickupReturn.from)}`, 'Två överenskomna körningar', 'Leverantörens tid debiteras inte när föraren har åkt', '/sv/bilflytt/'],
-  ['Service-, däck- eller tvättkörning', `från ${fmt(PRODUCTS.serviceRun.from)}`, 'Upphämtning, leverans och retur senare', 'Leverantörens avgifter ingår inte', '/sv/serviceflytt/'],
-  ['Bilen till besiktning', fmt(PRODUCTS.inspection.from), `Upphämtning, väntan högst ${WAITING.waitReturnIncludedMinutes} min och retur`, 'Besiktningsavgiften betalas direkt till stationen', '/sv/serviceflytt/#besiktning'],
-  ['Vänta och returnera', fmt(PRODUCTS.waitReturn.from), `Upphämtning, väntan högst ${WAITING.waitReturnIncludedMinutes} min och retur`, `Därefter ${fmt(WAITING.unitFee)} per ${WAITING.unitMinutes} minuter`, '/sv/serviceflytt/'],
-  ['Personlig förare för din egen bil', `${fmt(OWN_DRIVER.hour)}/h`, 'Förare, överenskommen rutt och tidtabell', `Minst ${OWN_DRIVER.minHours} timmar`, '/sv/personlig-forare/'],
-  ['Långdistansflytt', 'Fast offert', 'Hämtning i serviceområdet, körning till annan ort i Finland', 'Bränsle, laddning och förarens returresa specificeras', '/sv/bilflytt/'],
-  ['Företagskunder', 'Avtalspris', 'Återkommande flyttar, rapportering och fakturering', 'Månatlig minimivolym eller serviceavgift', '/sv/for-foretag/'],
-];
-
 export const pricing = {
   slug: 'sv/priser',
-  title: 'DriveMes priser | Förartjänster i Helsingfors',
-  description: `DriveMes priser: bilflytt från ${PRODUCTS.oneWay.from} €, service-, däck- eller tvättkörning från ${PRODUCTS.serviceRun.from} €, besiktningskörning ${PRODUCTS.inspection.from} €. Leverantörens avgifter ingår inte.`,
-  h1: 'DriveMes *priser*',
-  lead: 'Priserna inkluderar moms. Begär offert, så får du ett fast pris inom 24 timmar.',
+  title: 'DriveMe priser | Privatchaufför och förartjänster i Helsingfors',
+  description: `Privatchaufför med bil till flygplatsen ${CHAUFFEUR.toAirport} €, bilflytt från ${PRODUCTS.oneWay.from} €, besiktningskörning ${PRODUCTS.inspection.from} €. Alla priser inkluderar moms.`,
+  h1: 'Priser',
+  lead: priceList.sv.lead,
+  actions: true,
   blocks: [
-    { type: 'priceTable', head: ['Tjänst', 'Pris', 'Innehåller', 'Att notera'], rows: priceRows },
-    {
-      type: 'callout', tone: 'info', title: 'Så bildas priset',
-      body: 'Priset räknas utifrån utryckningsavgiften, förarens tid, stödbilens tid, ruttens kilometrar, förväntad väntetid, parkering och vägavgifter samt ett eventuellt tidstillägg. Vi ber dig aldrig räkna kilometrar utanför någon gräns: du ger adresserna och tiden, vi ger ett pris.',
-    },
-    {
-      type: 'list', title: 'Tydligt angivna tillägg', variant: 'plain',
-      items: [
-        `Nattarbete kl. ${PREMIUMS.night.fromHour}-0${PREMIUMS.night.toHour}: +${PREMIUMS.night.pct} %`,
-        `Söndag: +${PREMIUMS.sunday.pct} %`,
-        `Helgdag: +${PREMIUMS.publicHoliday.pct} %`,
-        'Tilläggen staplas inte: vi debiterar bara ett.',
-      ],
-      note: 'Tilläggen syns som egna rader i prisuppskattningen innan du skickar förfrågan.',
-    },
-    {
-      type: 'list', title: 'Väntetid', variant: 'plain',
-      items: [
-        `Besiktningskörningen och "vänta och returnera" innehåller ${WAITING.waitReturnIncludedMinutes} minuter.`,
-        `Därefter debiteras väntetid med ${fmt(WAITING.unitFee)} per påbörjade ${WAITING.unitMinutes} minuter.`,
-      ],
-    },
-    {
-      type: 'list', title: 'Vad priset inte innehåller', variant: 'cross',
-      items: [
-        'Avgifter för besiktning, service, reparation, däck, tvätt och detaljrengöring',
-        'Bränsle, laddning, parkering och vägavgifter, om inte annat anges i offerten',
-        'Tredje parts avboknings- eller hanteringsavgifter',
-        'Bogsering, flaktransport eller förvaring av bilen',
-      ],
-      note: 'Tredje parts tjänster betalar du direkt till den leverantör du valt.',
-    },
-    { type: 'cancellation', title: 'Avbokningsvillkor', id: 'avbokning' },
-    {
-      type: 'callout', tone: 'warn', title: 'Varför vi inte visar en färdig slutsumma',
-      body: 'Rutten, överlämningstiden och väntetiden påverkar den verkliga kostnaden, och ett formulär kan inte känna till dem åt dig. Därför publicerar vi från-priser på den här sidan och skickar ett fast pris i offerten. Vi debiterar aldrig mer än det bekräftade priset utan en separat överenskommen ändring.',
-    },
+    { type: 'priceList', id: 'privatchauffor', ...priceList.sv.chauffeur, head: priceList.sv.head },
+    { type: 'priceList', id: 'egen-bil', ...priceList.sv.ownCar, head: priceList.sv.head },
+    { type: 'prose', title: priceList.sv.extra.title, body: [priceList.sv.extra.body] },
+    { type: 'prose', title: priceList.sv.companies.title, body: [priceList.sv.companies.body], cta: { href: '/sv/begar-offert/?tjanst=business', label: priceList.sv.companies.cta } },
+    { type: 'prose', title: priceList.sv.cancellation.title, id: 'avbokning', body: [priceList.sv.cancellation.sentences.join(' ')] },
   ],
 };
 
@@ -388,9 +169,10 @@ export const faqPage = {
     { q: 'Vilket område betjänar ni?', a: 'Helsingfors, Esbo, Vanda och Grankulla. Bilen hämtas alltid i någon av dessa städer. En längre flytt därifrån till annan ort i Finland prissätter vi separat.' },
     { q: 'När är bokningen bindande?', a: 'När vi har bekräftat förare, tid och fast pris. Att skicka formuläret skapar bara en förfrågan.' },
     { q: 'Kan jag åka med i bilen?', a: 'Ja. I tjänsten Personlig förare kör föraren dig och ditt sällskap i din egen bil, till exempel till ett evenemang, arbetsmöten eller flygplatsen. Vid en bilflytt eller serviceflytt åker däremot ingen med.' },
-    { q: 'Hur fungerar avbokning?', a: 'Avgiftsfritt minst 24 timmar före upphämtningen. Under 24 timmar: 50 % av DriveMe-arvodet. Efter att föraren åkt debiterar vi hela priset.' },
+    { q: 'Hur fungerar avbokning?', a: priceList.sv.cancellation.sentences.join(' ') },
     { q: 'Kan jag anlita någon som kör min egen bil i Helsingfors?', a: 'Ja. DriveMe ordnar en yrkesförare för din egen bil i Helsingfors, Esbo, Vanda och Grankulla. Föraren kan flytta bilen till en annan adress, köra den till service eller besiktning och tillbaka, eller köra dig och ditt sällskap i din egen bil.' },
-    { q: 'Vad kostar en förare till min bil?', a: `En bilflytt till en annan adress kostar från ${PRODUCTS.oneWay.from} €, en serviceflytt från ${PRODUCTS.serviceRun.from} € och en besiktningskörning ${PRODUCTS.inspection.from} €. Personlig förare kostar ${OWN_DRIVER.hour} €/h, minst ${OWN_DRIVER.minHours} timmar. Företagsflyttar prissätts individuellt. Priserna inkluderar moms, och ett fast pris bekräftas alltid före körningen.` },
+    { q: 'Vad kostar en personlig förare?', a: `En personlig förare kostar ${OWN_DRIVER.hour} € per timme, minst ${OWN_DRIVER.minHours} timmar. Du får ett fast pris före körningen.` },
+    { q: 'Vad kostar en förare till min bil?', a: `En bilflytt till en annan adress kostar från ${PRODUCTS.oneWay.from} €. Ett besök på besiktning, service, däckbyte eller tvätt där föraren väntar kostar ${PRODUCTS.waitReturn.from} €. Om bilen hämtas senare kostar det från ${PRODUCTS.serviceRun.from} €. En personlig förare kostar ${OWN_DRIVER.hour} € per timme, minst ${OWN_DRIVER.minHours} timmar. Priserna inkluderar moms, och du får alltid ett fast pris före körningen.` },
   ],
 };
 
@@ -406,6 +188,7 @@ export const terms = {
     { type: 'ackList', title: 'Det här bekräftas i samband med bokningen' },
     { type: 'eligibility', title: 'Fordonets skick' },
     { type: 'refusal', title: 'Rätt att neka ett uppdrag' },
+    { type: 'prose', title: 'Privatchaufför med bil', body: ['I den här tjänsten ordnar DriveMe både föraren och bilen. Bokningen är bindande när du har godkänt det fasta priset och fått en skriftlig bekräftelse. I bekräftelsen står upphämtningsplats, destination, tid och pris. Väntetiderna i prislistan och avbokningsvillkoren nedan gäller också den här tjänsten. Punkterna om skick och försäkring för kundens bil gäller inte den här tjänsten.'] },
     { type: 'cancellation', title: 'Avbokningsvillkor', id: 'avbokning' },
     {
       type: 'list', title: 'Vad vi inte gör', variant: 'cross',
@@ -466,7 +249,7 @@ export const about = {
   title: 'Om oss: DriveMe är en tjänst från Mansio Group Oy | DriveMe',
   description: 'DriveMe är Mansio Group Oy:s förar- och bilflyttjänst i huvudstadsregionen. Vem som står bakom tjänsten, vad vi gör och vad vi inte gör.',
   h1: 'DriveMe är en tjänst från *Mansio Group Oy*',
-  lead: 'Vi är en finländsk förartjänst i huvudstadsregionen. Vi kör kundens egen bil, flyttar bilar till en överenskommen adress och ordnar bil med förare när den tjänsten är öppen.',
+  lead: 'Vi är en finländsk förartjänst i huvudstadsregionen. Vi kör kundens egen bil och flyttar bilar till en överenskommen adress. Vi erbjuder också en privatchaufför med premiumbil på beställning.',
   blocks: [
     {
       type: 'prose',

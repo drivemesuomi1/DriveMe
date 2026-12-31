@@ -1,6 +1,6 @@
 /**
- * The private driver with a car: /yksityiskuljettaja/ and
- * /en/chauffeur-service/ (owner's brief, December 2026). The rules that came
+ * The private driver with a car: the main page and the chauffeur page in three
+ * languages (owner's redesign, 30 December 2026). The rules that came
  * with the copy, and the promise that nothing goes live before the owner has
  * said yes.
  */
@@ -11,79 +11,104 @@ import { execFile } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { chauffeur } from '../content/chauffeur.mjs';
-import { priceList } from '../content/price-list.mjs';
+import { chauffeur, chauffeurHome } from '../content/chauffeur.mjs';
 import { articles } from '../content/blog.mjs';
 import { launchGates, awaitingOwner } from '../api/_lib/gates.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = async (rel) => (await readFile(join(ROOT, rel), 'utf8')).replace(/\r\n/g, '\n');
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-const plain = (html) => html.replace(/<[^>]+>/g, '');
+const plain = (html) => html.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ');
 
 const PAGES = {
-  fi: { path: '/yksityiskuljettaja/', form: '/pyyda-tarjous/?palvelu=chauffeur' },
-  en: { path: '/en/chauffeur-service/', form: '/en/request-a-quote/?service=chauffeur' },
+  fi: { path: '/yksityiskuljettaja/', home: '/', prices: '/hinnasto/', services: '/palvelut/', own: '/oma-kuljettaja/', form: 'tarjous' },
+  en: { path: '/en/chauffeur-service/', home: '/en/', prices: '/en/pricing/', services: '/en/services/', own: '/en/personal-driver/', form: 'quote' },
+  sv: { path: '/sv/privatchauffor/', home: '/sv/', prices: '/sv/priser/', services: '/sv/tjanster/', own: '/sv/personlig-forare/', form: 'offert' },
 };
 const fileOf = (p) => `${p.slice(1)}index.html`;
 const mainOf = (html) => /<main[^>]*>([\s\S]*?)<\/main>/.exec(html)[1];
 
-test('both pages carry the brief\'s title, description, H1 and every paragraph', async () => {
+/** Every string of `list`, in this order. */
+const inOrder = (text, list, label) => {
+  let at = 0;
+  for (const s of list) {
+    const i = text.indexOf(esc(s), at);
+    assert.ok(i >= 0, `${label} lacks, or has out of order: ${s}`);
+    at = i + esc(s).length;
+  }
+};
+
+test('both pages carry the brief\'s texts, in the brief\'s order', async () => {
   for (const [l, p] of Object.entries(PAGES)) {
-    const html = await read(fileOf(p.path));
     const c = chauffeur[l];
-    assert.ok(html.includes(`<title>${esc(c.title)}</title>`), `${l} title`);
-    assert.ok(html.includes(`<meta name="description" content="${esc(c.description)}">`), `${l} description`);
-    assert.deepEqual([...html.matchAll(/<h1[^>]*>([\s\S]*?)<\/h1>/g)].map((m) => plain(m[1])), [esc(c.h1)], `${l} h1`);
-    const text = plain(mainOf(html));
-    for (const s of [c.lead, c.soonBody, c.priceBody, c.companiesBody, c.driverBody, ...c.steps,
-      ...c.uses.map((u) => `${u.t} ${u.d}`), ...c.faq.flatMap((f) => [f.q, f.a])]) {
-      assert.ok(text.includes(esc(s)), `${l} lacks: ${s.slice(0, 60)}`);
+    const h = chauffeurHome[l];
+    const why = [c.whyTitle, ...c.why.flatMap((w) => [w.t, w.d])];
+    const form = [c.formTitle, '+358 50 357 2836', ...c.formLabels, c.send];
+    const hero = [c.cta, `${c.call} +358 50 357 2836`, c.servicesTitle];
+    const want = {
+      [p.path]: [c, [c.h1, c.sub, ...hero, ...c.services.flatMap((s) => [s.t, s.d, s.price]), c.allPrices,
+        ...why, c.stepsTitle, ...c.steps, c.faqTitle, ...c.faq.flatMap((f) => [f.q, f.a]), ...form]],
+      [p.home]: [h, [h.h1, h.sub, ...hero, ...c.services.flatMap((s) => [s.t, s.price]), h.more,
+        ...why, h.companies.title, h.companies.body, h.companies.cta, ...form]],
+    };
+    for (const [path, [meta, texts]] of Object.entries(want)) {
+      const html = await read(fileOf(path));
+      assert.ok(html.includes(`<title>${esc(meta.title)}</title>`), `${path} title`);
+      assert.ok(html.includes(`<meta name="description" content="${esc(meta.description)}">`), `${path} description`);
+      assert.deepEqual([...html.matchAll(/<h1[^>]*>([\s\S]*?)<\/h1>/g)].map((m) => plain(m[1])), [esc(meta.h1)], `${path} h1`);
+      inOrder(plain(mainOf(html)), texts, path);
     }
-    // Buttons: the form with this service chosen, and the phone.
-    assert.ok(mainOf(html).split(`href="${p.form}"`).length - 1 === 2, `${l} request buttons`);
-    assert.ok(mainOf(html).split('href="tel:+358503572836"').length - 1 === 2, `${l} call buttons`);
   }
 });
 
-test('the pages show the price list, and keep the rest of the owner\'s rules', async () => {
+test('the pages keep the rest of the owner\'s rules', async () => {
+  for (const p of Object.values(PAGES)) {
+    for (const path of [p.path, p.home]) {
+      const html = await read(fileOf(path));
+      const main = mainOf(html);
+      assert.equal(/<table/.test(main), false, `${path}: the full price list belongs on the price page`);
+      assert.equal(/24\/7|vakuutet|insured|försäkra|mercedes|bmw|audi|tesla|volvo|\bour (own )?(car|fleet)|oma autokanta/i.test(plain(main)), false, `${path} makes a claim the brief forbids`);
+      assert.equal(/float-cta|vip|btn-gold/.test(html), false, path);
+      const imgs = [...main.matchAll(/<img src="([^"]+)" alt="([^"]*)"/g)].map((m) => [m[1], m[2]]);
+      assert.deepEqual(imgs, [['/assets/chauffeur/helsinki-night-2000.jpg', '']]);
+    }
+    assert.ok(mainOf(await read(fileOf(p.path))).includes(`class="prem-more" href="${p.prices}"`), `${p.path} to the price list`);
+    assert.ok(mainOf(await read(fileOf(p.home))).includes(`class="prem-more" href="${p.path}"`), `${p.home} to the chauffeur page`);
+  }
+});
+
+test('the form on both pages is six fields and always asks for the chauffeur', async () => {
   for (const [l, p] of Object.entries(PAGES)) {
-    const main = mainOf(await read(fileOf(p.path)));
-    const text = plain(main);
-    // The prices are the list's, row for row, with what they include.
-    for (const s of [...priceList[l].chauffeur.rows.flat(), ...priceList[l].chauffeur.notes.flat(), priceList[l].extra.body]) {
-      assert.ok(text.includes(esc(s)), `${l} lacks: ${s}`);
-    }
-    assert.ok(main.includes(`href="${l === 'fi' ? '/hinnasto/' : '/en/pricing/'}"`), `${l} does not link to the price list`);
-    assert.equal(/24\/7|vakuutet|insured|mercedes|bmw|audi|tesla|volvo|\bour (own )?(car|fleet)|oma autokanta/i.test(text), false, `${l} makes a claim the brief forbids`);
-    // Mood photographs only, from the licensed set (content/chauffeur-photos.md),
-    // and never described as DriveMe's car.
-    const imgs = [...main.matchAll(/<img src="([^"]+)"[^>]*alt="([^"]*)"/g)];
-    assert.equal(imgs.length, 3);
-    for (const [, src, alt] of imgs) {
-      assert.match(src, /^\/assets\/chauffeur\//);
-      assert.equal(alt, '');
-      await readFile(join(ROOT, src.slice(1)));
+    for (const [path, source] of [[p.path, 'chauffeur'], [p.home, 'home']]) {
+      const html = await read(fileOf(path));
+      const main = mainOf(html);
+      assert.ok(main.includes(`id="${p.form}"`), path);
+      assert.ok(main.split(`href="#${p.form}"`).length > 1, `${path} quote button`);
+      const form = /<form id="request-form"[\s\S]*?<\/form>/.exec(main)[0];
+      assert.match(form, /<input type="hidden" id="service" name="service" value="chauffeur">/);
+      const ids = [...form.matchAll(/<(?:input|textarea)\b[^>]*>/g)].map((m) => m[0]).filter((x) => !x.includes('type="hidden"')).map((x) => /id="([^"]+)"/.exec(x)[1]);
+      assert.deepEqual(ids, ['customer_name', 'customer_email', 'customer_phone', 'pickup_location', 'destination', 'notes'], path);
+      const cfg = JSON.parse(/<script id="booking-config"[^>]*>([\s\S]*?)<\/script>/.exec(html)[1]);
+      assert.deepEqual([cfg.locale, cfg.service, cfg.source, cfg.endpoint, cfg.services.chauffeur.gated], [l, 'chauffeur', source, '/api/bookings', false], path);
+      assert.match(html, /<script src="\/assets\/booking\.js\?v=\d+" defer>/, path);
     }
   }
 });
 
-test('canonical, hreflang and language switch: Finnish and English only', async () => {
+test('canonical, hreflang and sitemap link the three languages', async () => {
+  const xml = await read('sitemap.xml');
   for (const [l, p] of Object.entries(PAGES)) {
     const html = await read(fileOf(p.path));
     assert.ok(html.includes(`<link rel="canonical" href="https://driveme.fi${p.path}">`));
     const alt = [...html.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="https:\/\/driveme\.fi([^"]+)">/g)].map((m) => [m[1], m[2]]);
-    assert.deepEqual(alt, [['fi-FI', PAGES.fi.path], ['en-FI', PAGES.en.path], ['x-default', PAGES.fi.path]], `${l} alternates`);
-    const sw = /<nav class="lang lang-head"[\s\S]*?<\/nav>/.exec(html)[0];
-    assert.match(sw, /href="\/sv\/"[^>]*data-lang="sv"|href="\/sv\/" hreflang="sv-FI"/, `${l} sends Swedish visitors to a missing page`);
+    assert.deepEqual(alt, [['fi-FI', PAGES.fi.path], ['en-FI', PAGES.en.path], ['sv-FI', PAGES.sv.path], ['x-default', PAGES.fi.path]], `${l} alternates`);
     assert.equal(/<meta name="robots"[^>]*noindex/.test(html), false);
+    assert.equal(xml.split(`<loc>https://driveme.fi${p.path}</loc>`).length - 1, 1, `${p.path} once in the sitemap`);
   }
-  const xml = await read('sitemap.xml');
-  for (const p of Object.values(PAGES)) assert.equal(xml.split(`<loc>https://driveme.fi${p.path}</loc>`).length - 1, 1, `${p.path} once in the sitemap`);
   assert.equal(/auto-kuljettajalla|chauffeur-helsinki|bil-med-chauffor/.test(xml), false);
 });
 
-test('structured data: Service without a price, FAQ only for visible questions', async () => {
+test('structured data: the visible price, FAQ only for visible questions', async () => {
   for (const [l, p] of Object.entries(PAGES)) {
     const html = await read(fileOf(p.path));
     const nodes = JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)[1]);
@@ -91,31 +116,25 @@ test('structured data: Service without a price, FAQ only for visible questions',
     assert.equal(svc.name, chauffeur[l].serviceName);
     assert.deepEqual(svc.areaServed.map((a) => a.name), ['Helsinki', 'Espoo', 'Vantaa', 'Kauniainen']);
     assert.deepEqual(svc.provider, { '@id': 'https://driveme.fi/#business' });
-    assert.equal('offers' in svc, false);
+    assert.equal(svc.offers.priceSpecification.minPrice, 89);
     assert.equal(/aggregateRating|"Review"/.test(JSON.stringify(nodes)), false);
     const faq = nodes.find((n) => n['@type'] === 'FAQPage').mainEntity.map((q) => q.name);
     assert.deepEqual(faq, chauffeur[l].faq.map((f) => f.q));
   }
 });
 
-test('the service leads the menu, the footer and both card lists; Swedish pages do not mention it', async () => {
-  const first = { fi: ['index.html', 'palvelut/index.html'], en: ['en/index.html', 'en/services/index.html'] };
-  for (const [l, files] of Object.entries(first)) {
-    const { path } = PAGES[l];
-    for (const f of files) {
-      const html = await read(f);
-      assert.equal(/<ul class="menu-list"><li><a href="([^"]+)"/.exec(html)[1], path, `${f} menu`);
-      assert.equal(/<footer[\s\S]*?<h3>[^<]*<\/h3>\s*<ul><li><a href="([^"]+)"/.exec(html)[1], path, `${f} footer`);
-      assert.equal(/<li class="(?:choice-)?card">[\s\S]*?<h3><a href="([^"]+)"/.exec(mainOf(html))[1], path, `${f} first card`);
+test('the service leads the footer and the services page, and the own-car page points to it', async () => {
+  for (const [l, p] of Object.entries(PAGES)) {
+    for (const f of [p.home, p.services]) {
+      const [, href, label] = /<footer[\s\S]*?<h3>[^<]*<\/h3>\s*<ul><li><a href="([^"]+)">([^<]+)/.exec(await read(fileOf(f)));
+      assert.deepEqual([href, plain(label)], [p.path, chauffeur[l].footerLabel], `${f} footer`);
     }
-    const home = await read(files[0]);
-    assert.match(home, new RegExp(`<a class="btn btn-light" href="${path}">`), `${l} hero button`);
-    assert.match(home, /<p class="hero-alt"><a href="[^"]*(pyyda-tarjous|request-a-quote)/, `${l} keeps the transfer quote link`);
-    const own = await read(l === 'fi' ? 'oma-kuljettaja/index.html' : 'en/personal-driver/index.html');
-    assert.ok(own.includes(`need-car">`) && plain(own).includes(chauffeur[l].needCar.text), `${l} own-car pointer`);
-  }
-  for (const f of ['sv/index.html', 'sv/tjanster/index.html', 'sv/begar-offert/index.html']) {
-    assert.equal(/yksityiskuljettaja|chauffeur-service|value="chauffeur"/.test((await read(f)).replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, '')), false, `${f} offers it without a Swedish text`);
+    const main = mainOf(await read(fileOf(p.services)));
+    const card = /<li class="card">[\s\S]*?<\/li>/.exec(main)[0];
+    assert.ok(card.includes(`href="${p.path}"`) && plain(card).includes(chauffeur[l].cardText), `${l} first card`);
+    assert.match(chauffeur[l].cardText, /(Alk\. 89 €|From €89|Från 89 €)\.$/);
+    const own = await read(fileOf(p.own));
+    assert.ok(own.includes('need-car">') && plain(own).includes(chauffeur[l].needCar.text), `${l} own-car pointer`);
   }
 });
 
@@ -129,10 +148,11 @@ test('no page still says that DriveMe never brings a car', async () => {
   assert.equal(post.content.split('href="/yksityiskuljettaja/"').length - 1, 2);
 });
 
-test('the quote form knows this service, and the Swedish one does not', async () => {
-  for (const f of ['pyyda-tarjous/index.html', 'en/request-a-quote/index.html']) {
+test('the quote page knows this service in every language', async () => {
+  for (const f of ['pyyda-tarjous/index.html', 'en/request-a-quote/index.html', 'sv/begar-offert/index.html']) {
     const cfg = JSON.parse(/<script id="booking-config"[^>]*>([\s\S]*?)<\/script>/.exec(await read(f))[1]);
     assert.equal(cfg.services.chauffeur.gated, false, f);
+    assert.equal(cfg.service, undefined, f);
   }
 });
 

@@ -17,7 +17,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { ORIGIN, LOCALES, brand, ui, words, nav, menuGroups, howItWorks, trustStrip } from '../content/site.mjs';
+import { ORIGIN, LOCALES, brand, ui, words, nav, menuGroups } from '../content/site.mjs';
 import { services, byKey } from '../content/services.mjs';
 import { chauffeur } from '../content/chauffeur.mjs';
 import { isServiceGated, awaitingOwner } from '../api/_lib/gates.js';
@@ -27,22 +27,17 @@ import {
 import { priceList, ownDriverRows } from '../content/price-list.mjs';
 import { home, servicesHub, pricing, howPage, safety, faqPage, terms, contact, booking, blog, about } from '../content/pages.mjs';
 import { articles, articlePath, fiDate } from '../content/blog.mjs';
-import { page, esc, serviceSchema, breadcrumbSchema, faqSchema, websiteSchema, HREFLANG } from './layout.mjs';
+import { page, esc, serviceSchema, breadcrumbSchema, faqSchema, websiteSchema, noBreakPrice, HREFLANG } from './layout.mjs';
 import { url, serviceUrl, allPages, fileFor } from './routes.mjs';
 import {
   crumbs, serviceCards, stepsList, factCard, callout, faqList, tickList, fancy, plain, trustIcon,
   serviceHeroImages,
-  fromPrice, priceValue, priceListTable, isGated, gateNoticeBlock, eligibilityBlock, refusalBlock, trustBar,
+  fromPrice, priceValue, priceListTable, isGated, gateNoticeBlock, eligibilityBlock, refusalBlock,
   coverageBlock, companyBlock, relatedLinks, linkify, ctaBand, renderBlock, statusRail, disclaimerBlock,
 } from './blocks.mjs';
 import { serviceUrl as _serviceUrl } from './routes.mjs';
-import { bookingForm, bookingScript } from './booking-form.mjs';
+import { bookingForm, chauffeurForm, bookingScript } from './booking-form.mjs';
 
-/* The hero photograph (client, 5 Oct 2026), in place of the reel that used to
-   run here. Two widths: a phone fetches a quarter of the bytes of the large
-   one, and neither is anywhere near the 7.6MB the video cost. The file names
-   carry the year because /assets is cached for a year - a new picture needs a
-   new name to reach anyone who has been here before. */
 /**
  * Intrinsic size of a JPEG, read from its SOF marker, so every service hero
  * carries width and height without a hand-kept table that drifts when a
@@ -69,11 +64,6 @@ const heroDims = (name) => {
   return d ? ` width="${d.width}" height="${d.height}"` : '';
 };
 
-const HERO_PHOTO = {
-  src: '/assets/hero-chauffeur-2026.jpg',
-  srcset: '/assets/hero-chauffeur-2026-1000.jpg 1000w, /assets/hero-chauffeur-2026.jpg 1600w',
-};
-
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const MANIFEST = join(ROOT, '.generated-files.json');
 
@@ -95,251 +85,140 @@ async function emitRaw(rel, body) {
   written.push(rel);
 }
 
-/* ======================================================================
-   Homepage — the Driver First Growth Plan (13 Sep 2026):
-   1 header + price CTA · 2 hero: "a driver for your car", price request,
-   quick start, trust bar · 3 the two things sold now (move to an address,
-   run to a service) · 4 service cards · 5 four-step process · 6 starting
-   prices + typical ranges · 7 you hand over the keys, nobody rides along ·
-   8 corporate · 9 safety · 10 FAQ, coverage, contact, legal footer.
-
-   Deliberately absent: the passenger service ("I need a driver", own-car
-   chauffeur imagery) - the plan keeps it off the homepage until it can be
-   sold - plus the §12.1 removals: founder story, market counters, franchise
-   roadmap, prototype screenshots and any unsupported instant/guaranteed or
-   reply-time claim.
-   ================================================================== */
-function renderHome(locale) {
-  const c = home[locale];
-  const t = ui[locale];
-  const w = words[locale];
-  const business = byKey.business[locale];
-  const src = (tag) => `${t.bookHref}?${w.params.source}=${tag}`;
-
-  const body = `
-<section class="hero">
-  <!-- Full-bleed photograph. The scrim is weighted to the left so the copy
-       keeps its contrast while the picture stays readable on the right. -->
-  <div class="hero-bg" aria-hidden="true">
-    <img class="hero-photo" src="${HERO_PHOTO.src}" srcset="${HERO_PHOTO.srcset}" sizes="100vw"
-         alt="" width="1600" height="900" fetchpriority="high" decoding="async">
-    <span class="hero-scrim"></span>
-  </div>
-  <div class="wrap hero-grid">
-    <div class="hero-copy reveal">
-      <p class="eyebrow">${esc(c.eyebrow)}</p>
-      <h1><span class="accent">${esc(c.h1Accent)}</span> ${esc(c.h1Rest)}</h1>
-      <p class="lead">${linkedLead(c, locale)}</p>
-      <div class="hero-ctas">
-        <a class="btn btn-light" href="${c.primary.href}">${esc(c.primary.label)} <span class="arrow" aria-hidden="true">→</span></a>
-        <a class="btn btn-outline-light" href="${c.secondary.href}">${esc(c.secondary.label)}</a>
-      </div>
-      ${c.transferLink ? `<p class="hero-alt"><a href="${c.transferLink.href}">${esc(c.transferLink.label)} →</a></p>` : ''}
-      <p class="hero-trust">${esc(c.trustLine)}</p>
-    </div>
-    ${quickStart(locale)}
-  </div>
-  ${trustBar(locale)}
-</section>
-
-<!-- Block 2 of the brief: what the buyer gets, before the service list. Only
-     claims the operating workflow actually supports. -->
-<!-- Three choices, in the customer's words. The chauffeur card appears only
-     once its gate is open: until the owner has confirmed the vehicle, the
-     capacity, the drivers, the permissions and the insurance, the homepage
-     does not offer it. -->
-<section class="sec sec-raised">
-  <div class="wrap">
-    <div class="sec-head"><h2>${fancy(c.choicesTitle)}</h2></div>
-    <ul class="choices">
-      ${c.choices.filter((ch) => !isGated(byKey[ch.key])).map((ch) => `<li class="choice-card">
-        <h3><a href="${serviceUrl(ch.key, locale)}">${esc(ch.title)}</a></h3>
-        <p>${esc(ch.body)}</p>
-        <a class="btn btn-primary btn-sm" href="${ch.href}">${esc(t.requestPrice)}</a>
-      </li>`).join('')}
-    </ul>
-    <p class="choices-business">${esc(c.businessLine)}
-      <a href="${serviceUrl('business', locale)}">${esc(byKey.business[locale].nav)} →</a></p>
-  </div>
-</section>
-
-<!-- Three things that can be shown, not three adjectives. -->
-<section class="sec">
-  <div class="wrap">
-    <div class="sec-head"><h2>${fancy(c.trustTitle)}</h2></div>
-    ${stepsList(c.trustPoints, { cols: true })}
-  </div>
-</section>
-
-<section class="sec sec-navy">
-  <div class="wrap">
-    <div class="sec-head"><h2>${fancy(c.stepsTitle)}</h2></div>
-    ${stepsList(c.bookingSteps, { cols: true })}
-  </div>
-</section>
-
-<!-- The proof section the brief asks for. We have no reviews yet, so this is
-     the evidence we do have: what every job records. -->
-<section class="sec sec-raised">
-  <div class="wrap split">
-    <div class="split-copy">
-      <h2>${fancy(c.proofTitle)}</h2>
-      <p class="lead">${esc(c.proofBody)}</p>
-      ${tickList(c.proofPoints, 'check')}
-      <p><a class="btn btn-ghost" href="${url('safety', locale)}">${esc(w.safetyAndInsurance)}</a></p>
-    </div>
-    ${figure('/assets/l-fleet-interior.jpg', w.alt.interior)}
-  </div>
-</section>
-
-<section class="sec">
-  <div class="wrap">
-    <div class="sec-head"><h2>${fancy(c.faqTitle)}</h2></div>
-    ${faqList(homeFaq(locale))}
-    <p style="margin-top:18px"><a href="${url('faq', locale)}">${esc(w.allQuestions)} →</a></p>
-    <div style="margin-top:30px">${coverageBlock(locale)}</div>
-  </div>
-</section>
-
-${ctaBand(locale, { title: c.ctaTitle, body: c.ctaBody, primaryHref: src('home_cta') })}
-`;
-
-  return page({
-    id: 'home', locale, navKey: null,
-    title: c.title, description: c.description, body,
-    // The hero photograph is the largest thing on the page and the first thing
-    // a visitor sees, so the browser is told to fetch it before it has parsed
-    // the body - it is the Largest Contentful Paint on every homepage.
-    headExtra: `<link rel="preload" as="image" href="${HERO_PHOTO.src}" imagesrcset="${HERO_PHOTO.srcset}" imagesizes="100vw" fetchpriority="high">`,
-    schema: [
-      // No BreadcrumbList here: the homepage shows no breadcrumb, and a
-      // one-item trail ("Home") describes nothing a crawler can use.
-      websiteSchema(locale),
-      faqSchema(homeFaq(locale)),
-    ],
-  });
-}
-
-/**
- * Hero quick start: the one question the enquiry starts from.
- *
- * It is deliberately NOT a second booking interface - the §12 audit found two
- * of those on the old site. Nothing here submits: the visitor says which
- * service they need and the enquiry form opens with it already selected.
- *
- * No price. A figure here could only be a starting price for a route nobody
- * has described yet, which is exactly how "Espoo to Rovaniemi" came to read
- * 89 EUR (client feedback, 10 Oct 2026). The quote is written by a person.
+/* ==================================== main page and chauffeur page */
+/*
+ * The two pages the owner had redesigned (30 December 2026): white, navy and
+ * light grey, serif headings, hairlines instead of boxes, one main button.
+ * They share every section below; the words are in content/chauffeur.mjs and
+ * the styles under .prem in site.css. All other pages keep their own look.
  */
-function quickStart(locale) {
-  const q = home[locale].quick;
-  const t = ui[locale];
-  const w = words[locale];
-  // Every transfer that is sold, so a dealer can pick a branch move here
-  // rather than discovering it two clicks later. The general move leads,
-  // because it is the one a private customer recognises.
-  const sold = (type) => servicesOfType(type).filter((k) => !isGated(byKey[k]));
-  const keys = ['relocation'].concat(
-    sold('general_move').filter((k) => k !== 'relocation'),
-    sold('appointment_run'),
-  );
-  const options = keys.map((k) => {
-    const label = k === 'relocation' ? q.moveOption : byKey[k][locale].nav;
-    return `<option value="${k}">${esc(label)}</option>`;
-  }).join('');
+const NIGHT = '/assets/chauffeur/helsinki-night';
+const PHONE = '(max-width:760px)';
+const FORM_ID = { fi: 'tarjous', en: 'quote', sv: 'offert' };
 
-  return `<form class="quick-start reveal" id="quick-start" action="${t.bookHref}" method="get">
-    <h2>${fancy(q.title)}</h2>
-    <p class="qs-lead">${esc(q.lead)}</p>
-    <input type="hidden" name="${w.params.source}" value="home_quick">
-    <div class="qs-field">
-      <label for="qs-service">${esc(q.service)}</label>
-      <select id="qs-service" name="${w.params.service}">${options}</select>
-    </div>
-    <button class="btn btn-accent" type="submit">${esc(q.submit)} <span class="arrow" aria-hidden="true">→</span></button>
-    <div class="qs-foot">
-      <p class="qs-note">${esc(q.note)}</p>
-    </div>
-  </form>`;
-}
-
-/**
- * The service mosaic directly under the homepage hero, laid out after the
- * service grid on cleava.fi in DriveMe's navy and blue: every service that is
- * sold as a photo tile, the general car move as the large lead tile. Each tile
- * links to its service page and carries a one-line summary and its price.
- *
- * `focus` is the object-position that keeps the driver and the car in frame
- * when the landscape photo is cropped into a tall or narrow tile.
- */
-const MOSAIC = [
-  { key: 'branchTransfer', lead: true, focus: '40% 60%' },
-  { key: 'homeDelivery', focus: '36% 50%' },
-  { key: 'purchasedCarPickup', focus: '50% 55%' },
-  { key: 'workshopTransfer', focus: '62% 55%' },
-  { key: 'relocation', focus: '74% 55%' },
-  { key: 'business', focus: '58% 45%' },
-];
-
-function serviceMosaic(locale) {
-  const c = home[locale].mosaic;
-  const t = ui[locale];
-  const w = words[locale];
-  const tiles = MOSAIC.filter((m) => !isGated(byKey[m.key])).map((m) => {
-    const s = byKey[m.key][locale];
-    const photo = `/assets/service-heroes/card/${serviceHeroImages[m.key]}`;
-    const price = priceValue(m.key) == null ? c.quote : fromPrice(m.key, locale);
-    const sizes = m.lead
-      ? '(max-width: 940px) 100vw, 800px'
-      : '(max-width: 560px) 100vw, (max-width: 940px) 50vw, 400px';
-    return `<li class="svc-tile${m.lead ? ' svc-tile-lead' : ''}">
-        <a href="${serviceUrl(m.key, locale)}">
-          <img src="${photo}-720.jpg" srcset="${photo}-720.jpg 720w, ${photo}-1280.jpg 1280w" sizes="${sizes}"
-               alt="" width="720" height="480" loading="lazy" decoding="async" style="object-position:${m.focus}">
-          <span class="svc-tile-body">
-            <h3 class="svc-tile-title">${esc(s.nav)}</h3>
-            <span class="svc-tile-text">${esc(c.blurbs[m.key])}</span>
-            <span class="svc-tile-price">${esc(price)}</span>
-          </span>
-          <span class="svc-tile-arrow" aria-hidden="true">→</span>
-        </a>
-      </li>`;
-  }).join('\n      ');
-
-  return `<section class="sec sec-navy svc-mosaic-sec">
-  <div class="wrap">
-    <div class="svc-mosaic-head">
-      <h2>${fancy(c.title)}</h2>
-      <div>
-        <p>${esc(c.intro)}</p>
-        <p class="svc-mosaic-link"><a href="${t.bookHref}?${w.params.source}=home_services">${esc(t.requestMove)} →</a></p>
-      </div>
-    </div>
-    <ul class="svc-mosaic">
-      ${tiles}
-    </ul>
-    <div class="svc-mosaic-foot">
-      <span class="svc-mosaic-label">${esc(t.coverage)}</span>
-      <span>${esc(words[locale].cities.join(' · '))}</span>
-      <a href="${url('services', locale)}">${esc(t.allServices)} →</a>
+function premHero({ h1, sub }, c, locale) {
+  return `<section class="prem-hero">
+  <picture>
+    <source media="${PHONE}" type="image/webp" srcset="${NIGHT}-900.webp">
+    <source type="image/webp" srcset="${NIGHT}-2000.webp">
+    <img src="${NIGHT}-2000.jpg" alt="" width="2000" height="1200" fetchpriority="high" decoding="async">
+  </picture>
+  <div class="prem-w">
+    <h1>${esc(h1)}</h1>
+    <p>${esc(sub)}</p>
+    <div class="prem-btns">
+      <a class="prem-btn is-light" href="#${FORM_ID[locale]}">${esc(c.cta)}</a>
+      <a class="prem-btn is-line" href="tel:${brand.phoneHref}">${esc(c.call)} ${esc(brand.phone)}</a>
     </div>
   </div>
 </section>`;
 }
 
-/** A framed photograph for a split section — same treatment as the hero. */
-function figure(src, alt) {
-  return `<figure class="split-media reveal">
-    <img src="${src}" alt="${esc(alt)}" width="1600" height="1200" loading="lazy" decoding="async">
-  </figure>`;
+/** The five services and their prices; the main page leaves the text out. */
+const premServices = (c, { texts, more }) => `<section class="prem-sec">
+  <div class="prem-w">
+    <h2>${esc(c.servicesTitle)}</h2>
+    <ul class="prem-list${texts ? '' : ' is-brief'}">${c.services.map((s) => `<li>
+      <h3>${esc(s.t)}</h3>${texts ? `
+      <p>${esc(s.d)}</p>` : ''}
+      <p class="prem-price">${esc(s.price)}</p>
+    </li>`).join('')}</ul>
+    <a class="prem-more" href="${more.href}">${esc(more.label)}</a>
+  </div>
+</section>`;
+
+const premWhy = (c) => `<section class="prem-sec is-navy">
+  <div class="prem-w">
+    <h2>${esc(c.whyTitle)}</h2>
+    <ul class="prem-three">${c.why.map((w) => `<li><h3>${esc(w.t)}</h3><p>${esc(w.d)}</p></li>`).join('')}</ul>
+  </div>
+</section>`;
+
+const premForm = (c, locale, source) => `<section class="prem-sec prem-quote" id="${FORM_ID[locale]}">
+  <div class="prem-w">
+    <div>
+      <h2>${esc(c.formTitle)}</h2>
+      <p class="prem-tel"><a href="tel:${brand.phoneHref}">${esc(brand.phone)}</a></p>
+    </div>
+    ${chauffeurForm(locale, c, source)}
+  </div>
+</section>`;
+
+/** What both pages hand to page(): fonts, the hero first, one quote button. */
+const premPage = (c, locale) => ({
+  // The upright serif is used on these pages only, so only they load it.
+  headExtra: `<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..400&display=swap" rel="stylesheet">
+<link rel="preload" as="image" type="image/webp" href="${NIGHT}-900.webp" media="${PHONE}" fetchpriority="high">
+<link rel="preload" as="image" type="image/webp" href="${NIGHT}-2000.webp" media="(min-width:760.02px)" fetchpriority="high">`,
+  cta: { href: `#${FORM_ID[locale]}`, label: c.cta },
+  floatCta: false,
+  bodyEnd: bookingScript(),
+});
+
+function renderHome(locale) {
+  const h = home[locale];
+  const c = chauffeur[locale];
+  const body = `<div class="prem">
+${premHero(h, c, locale)}
+${premServices(c, { texts: false, more: { href: serviceUrl('chauffeur', locale), label: h.more } })}
+${premWhy(c)}
+<section class="prem-sec">
+  <div class="prem-w prem-biz">
+    <div>
+      <h2>${esc(h.companies.title)}</h2>
+      <p>${esc(h.companies.body)}</p>
+    </div>
+    <a class="prem-btn" href="#${FORM_ID[locale]}">${esc(h.companies.cta)}</a>
+  </div>
+</section>
+${premForm(c, locale, 'home')}
+</div>`;
+
+  return page({
+    id: 'home', locale, navKey: null,
+    title: h.title, description: h.description, body: noBreakPrice(body),
+    ...premPage(c, locale),
+    schema: [websiteSchema(locale)],
+  });
 }
 
-/**
- * Four things the safety section can state as fact today. Kept short because
- * the page behind it carries the full picture, gates included.
- */
-function safetyPoints(locale) {
-  return words[locale].safetyPoints;
+function renderChauffeur(locale) {
+  const c = chauffeur[locale];
+  const path = serviceUrl('chauffeur', locale);
+  const body = `<div class="prem">
+${premHero(c, c, locale)}
+${premServices(c, { texts: true, more: { href: url('pricing', locale), label: c.allPrices } })}
+${premWhy(c)}
+<section class="prem-sec">
+  <div class="prem-w">
+    <h2>${esc(c.stepsTitle)}</h2>
+    <ol class="prem-three prem-steps">${c.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
+  </div>
+</section>
+<section class="prem-sec prem-faq">
+  <div class="prem-w">
+    <h2>${esc(c.faqTitle)}</h2>
+    ${c.faq.map((f) => `<details><summary>${esc(f.q)}</summary><p>${linkify(f.a, f.links)}</p></details>`).join('\n    ')}
+  </div>
+</section>
+${premForm(c, locale, 'chauffeur')}
+</div>`;
+
+  return page({
+    id: 'service:chauffeur', locale, navKey: 'services',
+    noindex: isServiceGated('chauffeur'),
+    title: c.title, description: c.description, body: noBreakPrice(body),
+    ...premPage(c, locale),
+    schema: [
+      serviceSchema({ name: c.serviceName, description: c.description, path, locale, price: priceValue('chauffeur') }),
+      breadcrumbSchema([
+        { label: ui[locale].breadcrumbHome, href: url('home', locale) },
+        { label: nav[locale][0].label, href: url('services', locale) },
+        { label: c.nav, href: path },
+      ]),
+      faqSchema(c.faq),
+    ],
+  });
 }
 
 /**
@@ -358,29 +237,6 @@ function mainPageServices(locale) {
     ${relatedLinks(keys, locale, label)}
   </div>
 </section>`;
-}
-
-/** Homepage FAQ: any homepage-specific questions first, five in all. */
-function homeFaq(locale) {
-  const extra = home[locale].faqExtra || [];
-  return extra.concat(faqPage[locale].items).slice(0, 5);
-}
-
-/**
- * The hero lead with its service keywords linked to their pages (first
- * occurrence of each phrase in `leadLinks`), so the homepage passes its
- * relevance to the service pages with descriptive anchors. Plain text where a
- * language defines no links.
- */
-function linkedLead(c, locale) {
-  let html = esc(c.lead);
-  for (const l of c.leadLinks || []) {
-    const phrase = esc(l.text);
-    const at = html.indexOf(phrase);
-    if (at < 0) throw new Error(`leadLinks: "${l.text}" is not in the ${locale} lead`);
-    html = `${html.slice(0, at)}<a href="${serviceUrl(l.service, locale)}">${phrase}</a>${html.slice(at + phrase.length)}`;
-  }
-  return html;
 }
 
 /* ====================================================== services hub */
@@ -443,7 +299,7 @@ function renderService(service, locale) {
     : `<a class="btn btn-primary" href="${bookHref}">${esc(t.requestPrice)}</a>`}
       <a class="btn btn-ghost" href="tel:${brand.phoneHref}">${esc(t.callUs)} ${esc(brand.phone)}</a>
     </div>
-    ${service.key === 'personalDriver' && chauffeur[locale] && !isServiceGated('chauffeur')
+    ${service.key === 'personalDriver' && !isServiceGated('chauffeur')
     ? `<p class="page-head-note need-car">${linkify(chauffeur[locale].needCar.text, chauffeur[locale].needCar.links)}</p>` : ''}
     <div class="meta-row">
       <span><b>${esc(t.price)}:</b> ${esc(fromPrice(service.key, locale))}</span>
@@ -478,6 +334,11 @@ ${heroImage ? '    </div>\n' : ''}  </div>
       ${factCard(t.excluded, c.excluded, 'cross')}
     </div>
 
+    ${c.record ? `<div>
+      <div class="sec-head"><h2>${esc(c.record.title)}</h2><p>${esc(c.record.body)}</p></div>
+      ${tickList(c.record.points, 'check')}
+    </div>` : ''}
+
     ${callout(t.boundary, c.boundary)}
 
     <div>
@@ -488,7 +349,7 @@ ${heroImage ? '    </div>\n' : ''}  </div>
 
     <div>
       <div class="sec-head"><h2>${esc(t.price)}</h2></div>
-      ${service.key === 'personalDriver' && priceList[locale]
+      ${service.key === 'personalDriver'
     ? `<p class="prose">${esc(priceList[locale].lead)}</p>${priceListTable({
       head: priceList[locale].head,
       rows: ownDriverRows(locale),
@@ -556,10 +417,6 @@ function priceProse(service, locale) {
   const w = words[locale].price;
   const name = service[locale].nav;
   if (isGated(service)) return w.gated(name);
-  // Swedish only: Finnish and English print the price list instead.
-  if (service.key === 'personalDriver') {
-    return `${w.intro(name, fromPrice(service.key, locale))} ${service[locale].faq.find((f) => f.a.includes(String(OWN_DRIVER.hour))).a}`;
-  }
 
   const priced = PRODUCTS[SERVICE_PRODUCTS[service.key].default]
     && !PRODUCTS[SERVICE_PRODUCTS[service.key].default].quote;
@@ -876,138 +733,6 @@ ${ctaBand(locale)}`;
   });
 }
 
-/* ================================================ private driver + car */
-/**
- * /yksityiskuljettaja/ and /en/chauffeur-service/, in the order and words of
- * the owner's brief (content/chauffeur.mjs), with the list prices of
- * content/price-list.mjs. The one part of the site with its own look: dark,
- * champagne accent, serif headings and large photographs (owner, 30 December
- * 2026). Header, footer and button shapes are the site's own; every rule is
- * under .vip in site.css.
- */
-const vipPhoto = (name, sizes, { hero = false } = {}) => {
-  const [[w1, h1], [w2, h2]] = VIP_PHOTOS[name];
-  return `<img src="/assets/chauffeur/${name}-${w1}.jpg" srcset="/assets/chauffeur/${name}-${w2}.jpg ${w2}w, /assets/chauffeur/${name}-${w1}.jpg ${w1}w" sizes="${sizes}" alt="" width="${w1}" height="${h1}" ${hero ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
-};
-// name: [large, small], each [width, height] in pixels.
-const VIP_PHOTOS = {
-  'helsinki-night': [[2000, 1200], [900, 1200]],
-  'rear-seat': [[1400, 1050], [800, 600]],
-  leather: [[2000, 1000], [900, 900]],
-};
-
-function renderChauffeur(locale) {
-  const c = chauffeur[locale];
-  const t = ui[locale];
-  const list = priceList[locale];
-  const path = serviceUrl('chauffeur', locale);
-  const bookHref = `${t.bookHref}?${words[locale].params.service}=chauffeur`;
-  const telHref = `tel:${brand.phoneHref}`;
-  // The business ID stays on one line.
-  const para = (text) => `<p class="vip-text">${esc(text).replace(/\d{7}-\d/, '<span style="white-space:nowrap">$&</span>')}</p>`;
-
-  const body = `
-<div class="vip">
-<section class="vip-hero">
-  ${vipPhoto('helsinki-night', '100vw', { hero: true })}
-  <div class="wrap">
-    ${crumbs([
-    { label: t.breadcrumbHome, href: url('home', locale) },
-    { label: nav[locale][0].label, href: url('services', locale) },
-    { label: c.nav },
-  ])}
-    <h1>${esc(c.h1)}</h1>
-    <p class="vip-lead">${esc(c.lead)}</p>
-    <div class="vip-ctas">
-      <a class="btn btn-gold" href="${bookHref}">${esc(c.request)}</a>
-      <a class="btn btn-outline-light" href="${telHref}">${esc(c.call)}</a>
-    </div>
-  </div>
-</section>
-
-<section class="vip-sec">
-  <div class="wrap vip-cols">
-    <h2>${esc(c.usesTitle)}</h2>
-    <ul class="vip-uses">${c.uses.map((u) => `<li><p><strong>${esc(u.t)}</strong> ${esc(u.d)}</p></li>`).join('')}</ul>
-  </div>
-</section>
-
-<section class="vip-sec vip-raised">
-  <div class="wrap vip-split">
-    <div class="vip-photo">${vipPhoto('rear-seat', '(max-width:940px) 100vw, 50vw')}</div>
-    <div>
-      <h2>${esc(c.stepsTitle)}</h2>
-      <ol class="vip-steps">${c.steps.map((s) => `<li><p>${esc(s)}</p></li>`).join('')}</ol>
-    </div>
-  </div>
-</section>
-
-<section class="vip-sec">
-  <div class="wrap vip-cols">
-    <h2>${esc(c.soonTitle)}</h2>
-    <div>
-      ${para(c.soonBody)}
-      <div class="vip-ctas"><a class="btn btn-outline-light" href="${telHref}">${esc(c.call)}</a></div>
-    </div>
-  </div>
-</section>
-
-<section class="vip-sec vip-raised" id="${locale === 'fi' ? 'hinta' : 'price'}">
-  <div class="wrap vip-price">
-    <h2>${esc(c.priceTitle)}</h2>
-    ${para(c.priceBody)}
-    ${priceListTable({ head: list.head, ...list.chauffeur })}
-    <p class="price-note"><strong>${esc(list.extra.title)}:</strong> ${esc(list.extra.body)}</p>
-    <p class="vip-more"><a href="${url('pricing', locale)}">${esc(words[locale].fullPriceList)} →</a></p>
-  </div>
-</section>
-
-<section class="vip-band">
-  ${vipPhoto('leather', '100vw')}
-  <div class="wrap">
-    <h2>${esc(c.companiesTitle)}</h2>
-    ${para(c.companiesBody)}
-    <div class="vip-ctas"><a class="btn btn-gold" href="${bookHref}">${esc(c.request)}</a></div>
-  </div>
-</section>
-
-<section class="vip-sec">
-  <div class="wrap vip-cols">
-    <h2>${esc(c.driverTitle)}</h2>
-    ${para(c.driverBody)}
-  </div>
-</section>
-
-<section class="vip-sec vip-raised">
-  <div class="wrap vip-cols">
-    <h2>${esc(c.faqTitle)}</h2>
-    ${faqList(c.faq)}
-  </div>
-</section>
-</div>
-`;
-
-  return page({
-    id: 'service:chauffeur', locale, navKey: 'services',
-    noindex: isServiceGated('chauffeur'),
-    // The upright serif is used on these two pages only, so only they load it.
-    headExtra: `<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..400&display=swap" rel="stylesheet">
-<link rel="preload" as="image" href="/assets/chauffeur/helsinki-night-2000.jpg" imagesrcset="/assets/chauffeur/helsinki-night-900.jpg 900w, /assets/chauffeur/helsinki-night-2000.jpg 2000w" imagesizes="100vw">`,
-    floatCta: { href: bookHref, label: c.request },
-    title: c.title, description: c.description, body,
-    schema: [
-      // No price in the Service node: the owner's rule for this page.
-      serviceSchema({ name: c.serviceName, description: c.description, path, locale, price: null }),
-      breadcrumbSchema([
-        { label: t.breadcrumbHome, href: url('home', locale) },
-        { label: nav[locale][0].label, href: url('services', locale) },
-        { label: c.nav, href: path },
-      ]),
-      faqSchema(c.faq),
-    ],
-  });
-}
-
 /* ===================================================== sitemap/robots */
 function sitemap() {
   const items = allPages()
@@ -1104,7 +829,7 @@ function llmsTxt() {
     const s = byKey[key];
     const p = priceValue(key);
     const price = key === 'chauffeur'
-      ? `airport from ${CHAUFFEUR.toAirport} €, ${CHAUFFEUR.hour} € per hour, incl. VAT`
+      ? `from ${CHAUFFEUR.singleTripFrom} €, to the airport ${CHAUFFEUR.toAirport} €, ${CHAUFFEUR.hour} € per hour, incl. VAT`
       : p ? `${p.from ? 'from ' : ''}${p.amount} €${p.per === 'hour' ? ' per hour' : ''} incl. VAT` : 'quoted individually';
     return `- [${s.fi.nav}](${ORIGIN}${url(`service:${key}`, 'fi')}): ${s.en.short}, ${price}.`;
   };
@@ -1112,11 +837,11 @@ function llmsTxt() {
 
   return `# DriveMe
 
-> A driver for your own car in the Helsinki capital region. We collect a
-> roadworthy car and drive it where it needs to go — the inspection, a
-> workshop, a tyre change, a wash, or another address — and bring it back as
-> agreed. We also drive the customer in their own car when they ask for it,
-> and arrange a private driver with a premium car to order.
+> Chauffeur service in Helsinki, Espoo, Vantaa and Kauniainen: a professional
+> driver and a premium car for the airport, the harbour, meetings and tours, at
+> a fixed price agreed before the trip. DriveMe also provides a driver for the
+> customer's own car: personal driver, car transfers, and runs to inspection,
+> service, tyre change or wash and back.
 
 - Operator: ${brand.legalName} (DriveMe), ${brand.city}, Finland
 - Service area: ${brand.coverage.join(', ')} - these four cities only, not
@@ -1150,7 +875,7 @@ A driver for the customer's own car (Helsinki area):
 - Car to the garage and back later, two separate drives: from ${PRODUCTS.serviceRun.from} €
 - Driver home from a party or dinner in the customer's own car: from ${OWN_DRIVER.homeFrom} €
 - Personal driver by the hour: ${OWN_DRIVER.hour} €/h, minimum ${OWN_DRIVER.minHours} h
-- Extra waiting ${WAITING.unitFee} € per started ${WAITING.unitMinutes} min. Fuel, parking and third-party fees are not included.
+- ${WAITING.pickupIncludedMinutes} min of waiting at pickup is included. Extra waiting ${WAITING.unitFee} € per started ${WAITING.unitMinutes} min. Fuel, parking and third-party fees are not included.
 
 For both services:
 

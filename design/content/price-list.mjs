@@ -1,11 +1,9 @@
 /**
  * The price list in words (owner's brief, 30 December 2026). FINAL COPY: the
  * sentences are the owner's, the figures come from api/_lib/pricing.js. The
- * price page, the private-driver page and the own-car page all print these
- * same rows, so one service cannot have two prices.
- *
- * Finnish and English only. The Swedish page keeps its older, shorter list
- * (content/sv/pages.mjs) until there is a Swedish text.
+ * price page and the own-car page print these same rows, so one service cannot
+ * have two prices. Swedish and the own-car waiting line: "fixes and Swedish
+ * text", 30 December 2026.
  */
 import {
   PRODUCTS as P, CHAUFFEUR as C, OWN_DRIVER as O, WAITING as W, PREMIUMS, CANCELLATION as X, COMPANY, MOVE_MAX_KM,
@@ -49,7 +47,7 @@ export const priceList = {
       ],
       notes: [
         ['Hintaan eivät sisälly:', 'katsastuksen, huollon tai pesun maksut, auton polttoaine tai lataus eivätkä pysäköintimaksut.'],
-        ['Lisäodotus:', `${W.unitFee} € jokaiselta alkavalta ${W.unitMinutes} minuutilta.`],
+        ['Odotus:', `${W.pickupIncludedMinutes} minuuttia noudossa sisältyy hintaan. Katsastus-, huolto-, rengas- ja pesukäynteihin sisältyy ${W.waitReturnIncludedMinutes} minuuttia. Lisäodotus maksaa ${W.unitFee} € jokaiselta alkavalta ${W.unitMinutes} minuutilta.`],
       ],
     },
     extra: {
@@ -105,7 +103,7 @@ export const priceList = {
       ],
       notes: [
         ['Not included:', 'inspection, service or wash fees, fuel or charging for your car, and parking fees.'],
-        ['Extra waiting:', `€${W.unitFee} for each started ${W.unitMinutes} minutes.`],
+        ['Waiting:', `${W.pickupIncludedMinutes} minutes at pickup are included. Inspection, service, tyre and wash visits include ${W.waitReturnIncludedMinutes} minutes. Extra waiting costs €${W.unitFee} for each started ${W.unitMinutes} minutes.`],
       ],
     },
     extra: {
@@ -123,6 +121,62 @@ export const priceList = {
         `Cancel free of charge up to ${X.freeBeforeHours} hours before the trip.`,
         `After that we charge ${X.lateFeePct}% of the price.`,
         'If the driver has already left or the passenger does not arrive, we charge the full price.',
+      ],
+    },
+  },
+  sv: {
+    lead: 'Alla priser inkluderar moms. Vi bekräftar ett fast pris skriftligt före resan.',
+    head: ['Tjänst', 'Pris'],
+    chauffeur: {
+      title: 'Privatchaufför med bil',
+      intro: `En professionell förare och en bil i premiumklass för 1–${C.maxPassengers} passagerare. Priset gäller per bil, inte per person.`,
+      rows: [
+        ['Till flygplatsen från Helsingfors, Esbo, Vanda eller Grankulla', `${C.toAirport} €`],
+        [`Hämtning på flygplatsen, inklusive namnskylt och ${C.airportWaitMinutes} minuters väntetid från landning`, `${C.fromAirport} €`],
+        ['Enskild resa i huvudstadsregionen', `från ${C.singleTripFrom} €`],
+        [`Förare och bil per timme, minst ${C.minHours} timmar`, `${C.hour} €/timme`],
+        [`Hel dag, ${C.dayHours} timmar`, `${C.day} €`],
+        ['Helsingfors–Borgå, enkel resa', `från ${C.porvooFrom} €`],
+        ['Helsingfors–Tammerfors eller Helsingfors–Åbo, enkel resa', `från ${C.tampereTurkuFrom} €`],
+        ['Övriga långa resor', 'fast offert'],
+      ],
+      notes: [
+        ['I priset ingår:', `förare, bil, bränsle, hjälp med bagaget och ${C.pickupWaitMinutes} minuters väntetid vid upphämtningen. I timbokningar ingår ${C.kmPerHour} km per bokad timme. Varje extra kilometer kostar ${C.extraKm.replace('.', ',')} €.`],
+        ['Extra väntetid:', `${C.waitFee} € för varje påbörjad ${C.waitUnitMinutes}-minutersperiod. Vi kommer överens om den med dig på förhand.`],
+      ],
+    },
+    ownCar: {
+      title: 'Förare till din egen bil',
+      intro: 'En professionell förare kör din bil. Priserna gäller i huvudstadsregionen.',
+      rows: [
+        [`Flytt av bil från en adress till en annan, högst ${MOVE_MAX_KM} km`, `från ${P.oneWay.from} €`],
+        [`Besiktning: upphämtning, högst ${W.waitReturnIncludedMinutes} minuters väntetid och retur`, `${P.inspection.from} €`],
+        [`Service, däckbyte eller tvätt vid samma besök: upphämtning, högst ${W.waitReturnIncludedMinutes} minuters väntetid och retur`, `${P.waitReturn.from} €`],
+        ['Bilen till service och tillbaka senare, två separata körningar', `från ${P.serviceRun.from} €`],
+        ['Förare hem från fest eller middag i din egen bil', `från ${O.homeFrom} €`],
+        [`Personlig förare per timme, minst ${O.minHours} timmar`, `${O.hour} €/timme`],
+        ['Långdistansflytt', 'fast offert'],
+      ],
+      notes: [
+        ['I priset ingår inte:', 'avgifter för besiktning, service eller tvätt, bränsle eller laddning för din bil och parkeringsavgifter.'],
+        ['Väntetid:', `${W.pickupIncludedMinutes} minuter vid upphämtningen ingår i priset. I besök för besiktning, service, däckbyte och tvätt ingår ${W.waitReturnIncludedMinutes} minuter. Extra väntetid kostar ${W.unitFee} € för varje påbörjad ${W.unitMinutes}-minutersperiod.`],
+      ],
+    },
+    extra: {
+      title: 'Ett tydligt tillägg',
+      body: `På natten kl. ${PREMIUMS.night.fromHour}–0${PREMIUMS.night.toHour}, på söndagar och på helgdagar är priset ${PCT} % högre. Tillägget debiteras bara en gång och syns i din offert. Vi tar inget tillägg för lördagar eller snabba bokningar.`,
+    },
+    companies: {
+      title: 'För företag och hotell',
+      body: `När du bokar minst ${COMPANY.minTrips} resor i månaden får du ${COMPANY.discountPct} % rabatt på listpriserna. Vi fakturerar en gång i månaden och du har en kontaktperson.`,
+      cta: 'Begär företagsoffert',
+    },
+    cancellation: {
+      title: 'Avbokning',
+      sentences: [
+        `Du kan avboka avgiftsfritt senast ${X.freeBeforeHours} timmar före resan.`,
+        `Därefter debiterar vi ${X.lateFeePct} % av priset.`,
+        'Om föraren redan har åkt eller passageraren inte kommer debiterar vi hela priset.',
       ],
     },
   },

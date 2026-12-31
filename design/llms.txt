@@ -1,10 +1,10 @@
 # DriveMe
 
-> A driver for your own car in the Helsinki capital region. We collect a
-> roadworthy car and drive it where it needs to go — the inspection, a
-> workshop, a tyre change, a wash, or another address — and bring it back as
-> agreed. We also drive the customer in their own car when they ask for it,
-> and arrange a private driver with a premium car to order.
+> Chauffeur service in Helsinki, Espoo, Vantaa and Kauniainen: a professional
+> driver and a premium car for the airport, the harbour, meetings and tours, at
+> a fixed price agreed before the trip. DriveMe also provides a driver for the
+> customer's own car: personal driver, car transfers, and runs to inspection,
+> service, tyre change or wash and back.
 
 - Operator: Mansio Group Oy (DriveMe), Helsinki, Finland
 - Service area: Helsinki, Espoo, Vantaa, Kauniainen - these four cities only, not
@@ -38,7 +38,7 @@ A driver for the customer's own car (Helsinki area):
 - Car to the garage and back later, two separate drives: from 149 €
 - Driver home from a party or dinner in the customer's own car: from 119 €
 - Personal driver by the hour: 55 €/h, minimum 3 h
-- Extra waiting 25 € per started 30 min. Fuel, parking and third-party fees are not included.
+- 15 min of waiting at pickup is included. Extra waiting 25 € per started 30 min. Fuel, parking and third-party fees are not included.
 
 For both services:
 
@@ -64,7 +64,7 @@ For both services:
 
 ## Services
 
-- [Yksityiskuljettaja](https://driveme.fi/yksityiskuljettaja/): Private driver with a car, airport from 99 €, 79 € per hour, incl. VAT.
+- [Yksityiskuljettaja](https://driveme.fi/yksityiskuljettaja/): Private driver with a car, from 89 €, to the airport 99 €, 79 € per hour, incl. VAT.
 - [Toimipisteiden välinen siirto](https://driveme.fi/toimipisteiden-valinen-siirto/): Branch transfer, quoted individually.
 - [Kotiintoimitus](https://driveme.fi/kotiintoimitus/): Home delivery, quoted individually.
 - [Ostoauton nouto](https://driveme.fi/ostoauton-nouto/): Purchase pickup, quoted individually.

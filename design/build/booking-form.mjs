@@ -119,15 +119,15 @@ const field = (id, label, input) => `
 const text = (id, { type = 'text', autocomplete, required = true, extra = '' } = {}) =>
   `<input type="${type}" id="${id}" name="${id}" autocomplete="${autocomplete}" aria-describedby="${id}-err"${extra}${required ? ' required' : ''}>`;
 
-export function bookingForm(locale) {
+/** What booking.js reads. `extra` fixes the service on a page that sells one. */
+function formConfig(locale, extra = {}) {
   const c = COPY[locale];
-  const t = ui[locale];
 
   // The services a link may name, with the words shown for each. A gated one
   // is listed too, so the page can say it is not open yet.
-  const known = [byKey.chauffeur, ...services].filter((s) => s[locale]);
+  const known = [byKey.chauffeur, ...services];
 
-  const config = {
+  return `<script id="booking-config" type="application/json">${JSON.stringify({
     locale,
     services: Object.fromEntries(known.map((s) => [s.key, {
       name: s[locale].serviceName || s[locale].nav,
@@ -142,7 +142,55 @@ export function bookingForm(locale) {
       gatedTitle: c.gatedTitle, gatedBody: c.gatedBody,
     },
     endpoint: '/api/bookings',
-  };
+    ...extra,
+  })}</script>`;
+}
+
+const errorSummary = (c) => `<div class="summary-box" id="error-summary" hidden tabindex="-1">
+          <h2>${esc(c.errorTitle)}</h2>
+          <ul></ul>
+        </div>
+        <div id="gate-warning" hidden></div>`;
+
+const donePanel = (locale) => {
+  const c = COPY[locale];
+  return `<div class="done" id="done-panel" hidden tabindex="-1">
+      <h2>${esc(c.doneTitle)}</h2>
+      <p>${esc(c.doneBody)}</p>
+      <p class="ref" id="done-ref"></p>
+      <p class="done-call"><a href="tel:${brand.phoneHref}">${esc(ui[locale].callUs)} ${esc(brand.phone)}</a></p>
+      <p style="margin-top:18px"><button class="btn btn-ghost" type="button" id="again-btn">${esc(c.doneAgain)}</button></p>
+    </div>`;
+};
+
+/**
+ * The same six fields at the foot of the main page and the chauffeur page,
+ * with the owner's labels (content/chauffeur.mjs). It always asks for the
+ * private driver with a car; `source` tells the two pages apart in the lead.
+ */
+export function chauffeurForm(locale, copy, source) {
+  const [name, email, phone, pickup, destination, notes] = copy.formLabels;
+  const row = (id, label, input) => `
+        <div class="field f-${id}">
+          <label for="${id}">${esc(label)}</label>
+          ${input}
+          <span class="err" id="${id}-err" role="alert"></span>
+        </div>`;
+  return `<div class="prem-form">
+      <form id="request-form" novalidate>
+        <div id="enquiry-shell" class="prem-fields">
+        <input type="hidden" id="service" name="service" value="chauffeur">
+        ${errorSummary(COPY[locale])}${row('customer_name', name, text('customer_name', { autocomplete: 'name' }))}${row('customer_email', email, text('customer_email', { type: 'email', autocomplete: 'email', extra: ' inputmode="email" autocapitalize="none" spellcheck="false"' }))}${row('customer_phone', phone, text('customer_phone', { type: 'tel', autocomplete: 'tel', extra: ' inputmode="tel"' }))}${row('pickup_location', pickup, text('pickup_location', { autocomplete: 'street-address', extra: ' maxlength="300"' }))}${row('destination', destination, text('destination', { autocomplete: 'off', required: false, extra: ' maxlength="300"' }))}${row('notes', notes, '<textarea id="notes" name="notes" rows="2" maxlength="2000" aria-describedby="notes-err"></textarea>')}
+        <button class="prem-btn" type="submit" id="submit-btn">${esc(copy.send)}</button>
+        </div>
+      </form>
+      ${donePanel(locale)}
+      ${formConfig(locale, { service: 'chauffeur', source })}
+    </div>`;
+}
+
+export function bookingForm(locale) {
+  const c = COPY[locale];
 
   return `
 <section class="sec">
@@ -152,11 +200,7 @@ export function bookingForm(locale) {
         <input type="hidden" id="service" name="service" value="other">
         <p class="enquiry-service" id="service-line" hidden>${esc(c.service)}: <strong id="service-name"></strong></p>
 
-        <div class="summary-box" id="error-summary" hidden tabindex="-1">
-          <h2>${esc(c.errorTitle)}</h2>
-          <ul></ul>
-        </div>
-        <div id="gate-warning" hidden></div>
+        ${errorSummary(c)}
 
         <div class="enquiry-fields">
           ${field('customer_name', c.name, text('customer_name', { autocomplete: 'name' }))}
@@ -193,21 +237,15 @@ export function bookingForm(locale) {
       </aside>
     </div>
 
-    <div class="done" id="done-panel" hidden tabindex="-1">
-      <h2>${esc(c.doneTitle)}</h2>
-      <p>${esc(c.doneBody)}</p>
-      <p class="ref" id="done-ref"></p>
-      <p class="done-call"><a href="tel:${brand.phoneHref}">${esc(t.callUs)} ${esc(brand.phone)}</a></p>
-      <p style="margin-top:18px"><button class="btn btn-ghost" type="button" id="again-btn">${esc(c.doneAgain)}</button></p>
-    </div>
+    ${donePanel(locale)}
 
-    <script id="booking-config" type="application/json">${JSON.stringify(config)}</script>
+    ${formConfig(locale)}
   </div>
 </section>`;
 }
 
 export function bookingScript() {
-  return '<script src="/assets/booking.js?v=7" defer></script>';
+  return '<script src="/assets/booking.js?v=8" defer></script>';
 }
 
 export { COPY as bookingCopy };
