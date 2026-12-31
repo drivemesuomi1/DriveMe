@@ -92,16 +92,19 @@ async function emitRaw(rel, body) {
  * They share every section below; the words are in content/chauffeur.mjs and
  * the styles under .prem in site.css. All other pages keep their own look.
  */
-const NIGHT = '/assets/chauffeur/helsinki-night';
+/* The main page: the client's own photograph (31 December 2026), cropped to
+   leave out the hotel's name, with the number plate covered. */
+const CARS = { src: '/assets/chauffeur/cars', width: 2000, height: 1156, cls: ' is-cars' };
+const NIGHT = { src: '/assets/chauffeur/helsinki-night', width: 2000, height: 1200, cls: '' };
 const PHONE = '(max-width:760px)';
 const FORM_ID = { fi: 'tarjous', en: 'quote', sv: 'offert' };
 
-function premHero({ h1, sub }, c, locale) {
-  return `<section class="prem-hero">
+function premHero({ h1, sub }, c, locale, photo) {
+  return `<section class="prem-hero${photo.cls}">
   <picture>
-    <source media="${PHONE}" type="image/webp" srcset="${NIGHT}-900.webp">
-    <source type="image/webp" srcset="${NIGHT}-2000.webp">
-    <img src="${NIGHT}-2000.jpg" alt="" width="2000" height="1200" fetchpriority="high" decoding="async">
+    <source media="${PHONE}" type="image/webp" srcset="${photo.src}-900.webp">
+    <source type="image/webp" srcset="${photo.src}-2000.webp">
+    <img src="${photo.src}-2000.jpg" alt="" width="${photo.width}" height="${photo.height}" fetchpriority="high" decoding="async">
   </picture>
   <div class="prem-w">
     <h1>${esc(h1)}</h1>
@@ -145,11 +148,11 @@ const premForm = (c, locale, source) => `<section class="prem-sec prem-quote" id
 </section>`;
 
 /** What both pages hand to page(): fonts, the hero first, one quote button. */
-const premPage = (c, locale) => ({
+const premPage = (c, locale, photo) => ({
   // The upright serif is used on these pages only, so only they load it.
   headExtra: `<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..400&display=swap" rel="stylesheet">
-<link rel="preload" as="image" type="image/webp" href="${NIGHT}-900.webp" media="${PHONE}" fetchpriority="high">
-<link rel="preload" as="image" type="image/webp" href="${NIGHT}-2000.webp" media="(min-width:760.02px)" fetchpriority="high">`,
+<link rel="preload" as="image" type="image/webp" href="${photo.src}-900.webp" media="${PHONE}" fetchpriority="high">
+<link rel="preload" as="image" type="image/webp" href="${photo.src}-2000.webp" media="(min-width:760.02px)" fetchpriority="high">`,
   cta: { href: `#${FORM_ID[locale]}`, label: c.cta },
   floatCta: false,
   bodyEnd: bookingScript(),
@@ -159,7 +162,7 @@ function renderHome(locale) {
   const h = home[locale];
   const c = chauffeur[locale];
   const body = `<div class="prem">
-${premHero(h, c, locale)}
+${premHero(h, c, locale, CARS)}
 ${premServices(c, { texts: false, more: { href: serviceUrl('chauffeur', locale), label: h.more } })}
 ${premWhy(c)}
 <section class="prem-sec">
@@ -177,7 +180,7 @@ ${premForm(c, locale, 'home')}
   return page({
     id: 'home', locale, navKey: null,
     title: h.title, description: h.description, body: noBreakPrice(body),
-    ...premPage(c, locale),
+    ...premPage(c, locale, CARS),
     schema: [websiteSchema(locale)],
   });
 }
@@ -186,7 +189,7 @@ function renderChauffeur(locale) {
   const c = chauffeur[locale];
   const path = serviceUrl('chauffeur', locale);
   const body = `<div class="prem">
-${premHero(c, c, locale)}
+${premHero(c, c, locale, NIGHT)}
 ${premServices(c, { texts: true, more: { href: url('pricing', locale), label: c.allPrices } })}
 ${premWhy(c)}
 <section class="prem-sec">
@@ -208,7 +211,7 @@ ${premForm(c, locale, 'chauffeur')}
     id: 'service:chauffeur', locale, navKey: 'services',
     noindex: isServiceGated('chauffeur'),
     title: c.title, description: c.description, body: noBreakPrice(body),
-    ...premPage(c, locale),
+    ...premPage(c, locale, NIGHT),
     schema: [
       serviceSchema({ name: c.serviceName, description: c.description, path, locale, price: priceValue('chauffeur') }),
       breadcrumbSchema([

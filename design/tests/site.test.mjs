@@ -577,15 +577,15 @@ test('the header marks the section the page actually belongs to', async () => {
 
 test('the hero photograph is light, preloaded and in two crops', async () => {
   for (const locale of LOCALES) {
-    for (const id of ['home', 'service:chauffeur']) {
+    for (const [id, photo, height] of [['home', 'cars', 1156], ['service:chauffeur', 'helsinki-night', 1200]]) {
       const html = await read(fileFor(url(id, locale)));
       const pic = /<picture>[\s\S]*?<\/picture>/.exec(html)[0];
-      assert.match(pic, /<source media="\(max-width:760px\)" type="image\/webp" srcset="\/assets\/chauffeur\/helsinki-night-900\.webp">/);
-      assert.match(pic, /<img [^>]*alt="" width="2000" height="1200" fetchpriority="high"/);
+      assert.ok(pic.includes(`<source media="(max-width:760px)" type="image/webp" srcset="/assets/chauffeur/${photo}-900.webp">`), `${locale} ${id}`);
+      assert.ok(pic.includes(`<img src="/assets/chauffeur/${photo}-2000.jpg" alt="" width="2000" height="${height}" fetchpriority="high"`), `${locale} ${id}`);
       assert.equal((html.match(/<link rel="preload" as="image" type="image\/webp"/g) || []).length, 2, `${locale} ${id}`);
     }
   }
-  for (const [file, limit] of [['helsinki-night-2000.webp', 150], ['helsinki-night-900.webp', 60]]) {
+  for (const [file, limit] of [['helsinki-night-2000.webp', 150], ['helsinki-night-900.webp', 60], ['cars-2000.webp', 260], ['cars-900.webp', 120]]) {
     const { size } = await stat(join(ROOT, 'assets/chauffeur', file));
     assert.ok(size > 0 && size < limit * 1024, `${file} is ${Math.round(size / 1024)}kB, over the ${limit}kB budget`);
   }

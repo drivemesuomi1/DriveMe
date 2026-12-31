@@ -70,7 +70,7 @@ test('the pages keep the rest of the owner\'s rules', async () => {
       assert.equal(/24\/7|vakuutet|insured|försäkra|mercedes|bmw|audi|tesla|volvo|\bour (own )?(car|fleet)|oma autokanta/i.test(plain(main)), false, `${path} makes a claim the brief forbids`);
       assert.equal(/float-cta|vip|btn-gold/.test(html), false, path);
       const imgs = [...main.matchAll(/<img src="([^"]+)" alt="([^"]*)"/g)].map((m) => [m[1], m[2]]);
-      assert.deepEqual(imgs, [['/assets/chauffeur/helsinki-night-2000.jpg', '']]);
+      assert.deepEqual(imgs, [[`/assets/chauffeur/${path === p.home ? 'cars' : 'helsinki-night'}-2000.jpg`, '']]);
     }
     assert.ok(mainOf(await read(fileOf(p.path))).includes(`class="prem-more" href="${p.prices}"`), `${p.path} to the price list`);
     assert.ok(mainOf(await read(fileOf(p.home))).includes(`class="prem-more" href="${p.path}"`), `${p.home} to the chauffeur page`);
