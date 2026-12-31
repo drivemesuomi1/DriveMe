@@ -1363,7 +1363,12 @@ table.price-list{min-width:0;margin-top:var(--s-6);background:var(--surface);bor
 /* Dark where the words are, open where the city is. */
 .prem-hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(11,22,34,.92),rgba(11,22,34,.66) 45%,rgba(11,22,34,.12) 85%)}
 .prem-hero.is-cars img{object-position:50% 100%}
-.prem-hero.is-cars::after{background:linear-gradient(90deg,rgba(11,22,34,.9),rgba(11,22,34,.72) 42%,rgba(11,22,34,.22) 85%)}
+/* The photo keeps its own colours: a neutral shadow behind the words only. */
+.prem-hero.is-cars::after{background:radial-gradient(ellipse 62% 85% at 20% 45%,rgba(0,0,0,.62),rgba(0,0,0,.55) 58%,rgba(0,0,0,0) 100%)}
+.prem-hero.is-cars h1,.prem-hero.is-cars p{text-shadow:0 1px 3px rgba(0,0,0,.5),0 2px 24px rgba(0,0,0,.5)}
+.prem-hero.is-cars p{color:#fff}
+.prem-hero.is-cars .is-line{background:rgba(0,0,0,.35);border-color:rgba(255,255,255,.7)}
+.prem-hero.is-cars .is-line:hover{background:rgba(0,0,0,.55)}
 .prem-hero .prem-w{padding-block:clamp(64px,9vw,120px)}
 .prem-hero p{margin:22px 0 34px;max-width:30em;font-size:clamp(18px,1.8vw,21px);line-height:1.5;color:#DFE6EE}
 .prem-btns{display:flex;flex-wrap:wrap;gap:12px}
@@ -1425,7 +1430,7 @@ body:has(.prem) .site-foot{background:#0B1622}
   .prem-hero::after{background:linear-gradient(180deg,rgba(11,22,34,.82),rgba(11,22,34,.62) 60%,rgba(11,22,34,.5))}
   /* The car stands below the buttons. */
   .prem-hero.is-cars .prem-w{padding-bottom:150px}
-  .prem-hero.is-cars::after{background:linear-gradient(180deg,rgba(11,22,34,.82),rgba(11,22,34,.74) 62%,rgba(11,22,34,.12))}
+  .prem-hero.is-cars::after{background:linear-gradient(180deg,rgba(0,0,0,.6),rgba(0,0,0,.55) 58%,rgba(0,0,0,0) 85%)}
   .prem-btns .prem-btn,.prem-biz .prem-btn,.prem-fields .prem-btn{width:100%}
   .prem-list li,.prem-list.is-brief li{grid-template-columns:1fr;gap:6px;padding-block:26px}
   .prem-list .prem-price{text-align:left}
