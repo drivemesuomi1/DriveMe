@@ -52,7 +52,7 @@ export const launchGates = {
   chauffeurSupply: {
     live: true,
     confirmed: true,
-    approved: false,
+    approved: true, // yes to the preview, 31 December 2026
     evidence: 'Owner sign-off (30 December 2026) on vehicle or partner supply, capacity, driver availability, operating permissions, insurance, payment handling and passenger-service terms',
   },
   // Gate D — Finnish counsel review of the consumer terms.
