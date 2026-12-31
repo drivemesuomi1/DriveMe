@@ -462,7 +462,9 @@ test('every page offers all three languages and keeps you on the same page', asy
       // Same page, other language - not a dump back to the front page.
       const target = routes[p.id] ? routes[p.id] : null;
       if (target) {
-        for (const l of LOCALES) assert.ok(sw.includes(`href="${target[l] || url('home', l)}"`), `${p.path} (${cls}) sends ${l} elsewhere`);
+        // The airport page has no Swedish version: those readers get the Swedish chauffeur page.
+        const instead = (l) => (p.id === 'airportTransfer' ? serviceUrl('chauffeur', l) : url('home', l));
+        for (const l of LOCALES) assert.ok(sw.includes(`href="${target[l] || instead(l)}"`), `${p.path} (${cls}) sends ${l} elsewhere`);
       }
     }
 

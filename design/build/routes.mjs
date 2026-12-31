@@ -10,6 +10,7 @@ import { LOCALES, DEFAULT_LOCALE } from '../content/site.mjs';
 import { services } from '../content/services.mjs';
 import { home, servicesHub, pricing, howPage, safety, faqPage, terms, contact, booking, blog, about } from '../content/pages.mjs';
 import { chauffeur } from '../content/chauffeur.mjs';
+import { airport } from '../content/airport.mjs';
 
 /** id -> { fi: '/path/', en: '/en/path/' } */
 export const routes = {};
@@ -47,6 +48,11 @@ for (const s of services) {
 // The private driver with a car keeps its texts in content/chauffeur.mjs.
 register('service:chauffeur', Object.fromEntries(LOCALES.map((l) => [
   l, l === DEFAULT_LOCALE ? dir(chauffeur[l].slug) : `/${l}/${chauffeur[l].slug}/`,
+])));
+
+// The airport pages exist in the languages the owner has written them in.
+register('airportTransfer', Object.fromEntries(Object.entries(airport).map(([l, a]) => [
+  l, l === DEFAULT_LOCALE ? dir(a.slug) : `/${l}/${a.slug}/`,
 ])));
 
 /** Path of a page in one locale. */

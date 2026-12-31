@@ -80,9 +80,20 @@ export const SERVICE_GATES = {
   airport: 'passengerTransport',
 };
 
-/** Gates that are built and open in the code but still wait for the owner. */
-export const awaitingOwner = () => Object.entries(launchGates)
-  .filter(([, g]) => g.live && (g.confirmed === false || g.approved === false)).map(([k]) => k);
+/**
+ * New pages for a service that is already open. They only wait for the
+ * owner's yes to the preview, so they are not on the public safety page.
+ */
+export const pageApprovals = {
+  airportPages: { approved: false }, // content/airport.mjs
+};
+
+/** What is built and open in the code but still waits for the owner. */
+export const awaitingOwner = () => [
+  ...Object.entries(launchGates)
+    .filter(([, g]) => g.live && (g.confirmed === false || g.approved === false)),
+  ...Object.entries(pageApprovals).filter(([, p]) => p.approved === false),
+].map(([k]) => k);
 
 /** True when this service must not be sold yet. */
 export function isServiceGated(serviceKey) {

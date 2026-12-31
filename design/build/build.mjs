@@ -19,7 +19,8 @@ import { fileURLToPath } from 'node:url';
 
 import { ORIGIN, LOCALES, brand, ui, words, nav, menuGroups } from '../content/site.mjs';
 import { services, byKey } from '../content/services.mjs';
-import { chauffeur } from '../content/chauffeur.mjs';
+import { chauffeur, chauffeurHome } from '../content/chauffeur.mjs';
+import { airport } from '../content/airport.mjs';
 import { isServiceGated, awaitingOwner } from '../api/_lib/gates.js';
 import {
   SERVICE_PRODUCTS, PRODUCTS, CHAUFFEUR, OWN_DRIVER, COMPANY, MOVE_MAX_KM, servicesOfType, WAITING, PREMIUMS, CANCELLATION,
@@ -28,7 +29,7 @@ import { priceList, ownDriverRows } from '../content/price-list.mjs';
 import { home, servicesHub, pricing, howPage, safety, faqPage, terms, contact, booking, blog, about } from '../content/pages.mjs';
 import { articles, articlePath, fiDate } from '../content/blog.mjs';
 import { page, esc, serviceSchema, breadcrumbSchema, faqSchema, websiteSchema, noBreakPrice, HREFLANG } from './layout.mjs';
-import { url, serviceUrl, allPages, fileFor } from './routes.mjs';
+import { url, serviceUrl, allPages, fileFor, routes } from './routes.mjs';
 import {
   crumbs, serviceCards, stepsList, factCard, callout, faqList, tickList, fancy, plain, trustIcon,
   serviceHeroImages,
@@ -117,12 +118,13 @@ function premHero({ h1, sub }, c, locale, photo) {
 </section>`;
 }
 
-/** The five services and their prices; the main page leaves the text out. */
-const premServices = (c, { texts, more }) => `<section class="prem-sec">
+/** The five services and their prices; the main page leaves the text out.
+    The first one, airport transfers, has a page of its own in some languages. */
+const premServices = (c, { texts, more, airportHref }) => `<section class="prem-sec">
   <div class="prem-w">
     <h2>${esc(c.servicesTitle)}</h2>
-    <ul class="prem-list${texts ? '' : ' is-brief'}">${c.services.map((s) => `<li>
-      <h3>${esc(s.t)}</h3>${texts ? `
+    <ul class="prem-list${texts ? '' : ' is-brief'}">${c.services.map((s, i) => `<li>
+      <h3>${i === 0 && airportHref ? `<a href="${airportHref}">${esc(s.t)}</a>` : esc(s.t)}</h3>${texts ? `
       <p>${esc(s.d)}</p>` : ''}
       <p class="prem-price">${esc(s.price)}</p>
     </li>`).join('')}</ul>
@@ -163,7 +165,7 @@ function renderHome(locale) {
   const c = chauffeur[locale];
   const body = `<div class="prem">
 ${premHero(h, c, locale, CARS)}
-${premServices(c, { texts: false, more: { href: serviceUrl('chauffeur', locale), label: h.more } })}
+${premServices(c, { texts: false, airportHref: routes.airportTransfer[locale], more: { href: serviceUrl('chauffeur', locale), label: h.more } })}
 ${premWhy(c)}
 <section class="prem-sec">
   <div class="prem-w prem-biz">
@@ -190,7 +192,7 @@ function renderChauffeur(locale) {
   const path = serviceUrl('chauffeur', locale);
   const body = `<div class="prem">
 ${premHero(c, c, locale, NIGHT)}
-${premServices(c, { texts: true, more: { href: url('pricing', locale), label: c.allPrices } })}
+${premServices(c, { texts: true, airportHref: routes.airportTransfer[locale], more: { href: url('pricing', locale), label: c.allPrices } })}
 ${premWhy(c)}
 <section class="prem-sec">
   <div class="prem-w">
@@ -220,6 +222,58 @@ ${premForm(c, locale, 'chauffeur')}
         { label: c.nav, href: path },
       ]),
       faqSchema(c.faq),
+    ],
+  });
+}
+
+/** Airport page: hero, prices, three points, questions, form (owner's order). */
+function renderAirport(locale) {
+  const a = airport[locale];
+  const c = chauffeur[locale];
+  const path = url('airportTransfer', locale);
+  const body = `<div class="prem">
+${premHero(a, c, locale, { ...NIGHT, cls: ' is-long' })}
+<section class="prem-sec">
+  <div class="prem-w">
+    <h2>${esc(a.pricesTitle)}</h2>
+    <ul class="prem-list is-brief">${a.prices.map((p) => `<li>
+      <h3>${esc(p.t)}</h3>
+      <p class="prem-price">${esc(p.price)}</p>
+    </li>`).join('')}</ul>
+    <p class="prem-note">${esc(a.note)}</p>
+    <a class="prem-more" href="${url('pricing', locale)}">${esc(c.allPrices)}</a>
+  </div>
+</section>
+<section class="prem-sec is-navy">
+  <div class="prem-w">
+    <h2>${esc(c.whyTitle)}</h2>
+    <ul class="prem-three">${a.points.map((p) => `<li><h3>${esc(p)}</h3></li>`).join('')}</ul>
+  </div>
+</section>
+<section class="prem-sec">
+  <div class="prem-w prem-faq">
+    <h2>${esc(c.faqTitle)}</h2>
+    ${a.faq.map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join('\n    ')}
+    <a class="prem-more" href="${serviceUrl('chauffeur', locale)}">${esc(chauffeurHome[locale].more)}</a>
+  </div>
+</section>
+${premForm(c, locale, 'airport')}
+</div>`;
+
+  return page({
+    id: 'airportTransfer', locale, navKey: 'services',
+    title: a.title, description: a.description, body: noBreakPrice(body),
+    ...premPage(c, locale, NIGHT),
+    // A language without this page goes to its chauffeur page, not the front page.
+    langTargets: Object.fromEntries(LOCALES.map((l) => [l, routes.airportTransfer[l] || serviceUrl('chauffeur', l)])),
+    schema: [
+      serviceSchema({ name: a.nav, description: a.description, path, locale, price: { amount: CHAUFFEUR.toAirport, from: true } }),
+      breadcrumbSchema([
+        { label: ui[locale].breadcrumbHome, href: url('home', locale) },
+        { label: c.nav, href: serviceUrl('chauffeur', locale) },
+        { label: a.nav, href: path },
+      ]),
+      faqSchema(a.faq),
     ],
   });
 }
@@ -753,7 +807,7 @@ function sitemap() {
         // own ternary, which labelled the Swedish page en-FI and left two
         // alternates claiming the same language - enough to void the cluster.
         + `\n    <xhtml:link rel="alternate" hreflang="x-default" href="${ORIGIN}${allPages().find((x) => x.id === p.id && x.locale === 'fi').path}"/>`;
-      const priority = p.id === 'home' ? '1.0' : p.id.startsWith('service:') ? '0.8' : '0.6';
+      const priority = p.id === 'home' ? '1.0' : p.id.startsWith('service:') || p.id === 'airportTransfer' ? '0.8' : '0.6';
       return `  <url>
     <loc>${ORIGIN}${p.path}</loc>
 ${alt}
@@ -908,6 +962,7 @@ ${sold.map(line).join('\n')}
 
 ## Key pages
 
+- [Helsinki Airport transfer](${ORIGIN}${url('airportTransfer', 'en')})
 - [Prices](${ORIGIN}${url('pricing', 'fi')})
 - [How it works](${ORIGIN}${url('how', 'fi')})
 - [Safety and insurance](${ORIGIN}${url('safety', 'fi')})
@@ -986,6 +1041,10 @@ async function main() {
 
   for (const locale of LOCALES) {
     if (chauffeur[locale]) await emit(serviceUrl('chauffeur', locale), renderChauffeur(locale));
+  }
+
+  for (const locale of Object.keys(airport)) {
+    await emit(url('airportTransfer', locale), renderAirport(locale));
   }
 
   for (const a of articles) {
