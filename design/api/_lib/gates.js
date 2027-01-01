@@ -85,7 +85,7 @@ export const SERVICE_GATES = {
  * owner's yes to the preview, so they are not on the public safety page.
  */
 export const pageApprovals = {
-  airportPages: { approved: false }, // content/airport.mjs
+  airportPages: { approved: true }, // content/airport.mjs (fi, en): owner's yes, 1 January 2027
 };
 
 /** What is built and open in the code but still waits for the owner. */
