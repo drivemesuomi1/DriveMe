@@ -264,8 +264,6 @@ ${premForm(c, locale, 'airport')}
     id: 'airportTransfer', locale, navKey: 'services',
     title: a.title, description: a.description, body: noBreakPrice(body),
     ...premPage(c, locale, NIGHT),
-    // A language without this page goes to its chauffeur page, not the front page.
-    langTargets: Object.fromEntries(LOCALES.map((l) => [l, routes.airportTransfer[l] || serviceUrl('chauffeur', l)])),
     schema: [
       serviceSchema({ name: a.nav, description: a.description, path, locale, price: { amount: CHAUFFEUR.toAirport, from: true } }),
       breadcrumbSchema([

@@ -1,6 +1,6 @@
 /**
  * The airport pages (owner's brief of 30 December 2026, section 7): final
- * texts in Finnish and English, and nothing live before the owner's yes.
+ * texts in three languages, and nothing live before the owner's yes.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -36,6 +36,17 @@ const PAGES = {
       'What if my flight is late?', 'Give us the flight number when you book and we plan the pickup around it. Waiting time is counted from landing.',
       'How many passengers fit?', '1–3 passengers. The price is per car, not per person.', 'Name', 'Send'],
   },
+  sv: {
+    path: '/sv/flygplatstransfer/', chauffeur: '/sv/privatchauffor/', home: '/sv/', form: 'offert', prices: '/sv/priser/',
+    title: 'Flygplatstransfer Helsingfors-Vanda, fast pris | DriveMe',
+    description: 'Privat flygplatstransfer med premiumbil. Till flygplatsen 99 €, från flygplatsen 119 € med namnskylt och 60 minuters väntetid. Begär offert.',
+    texts: ['Flygplatstransfer till Helsingfors-Vanda', 'Egen förare och premiumbil. Fast pris före resan.', 'Begär offert',
+      'Priser', 'Till flygplatsen från Helsingfors, Esbo, Vanda eller Grankulla', '99 €', 'Hämtning på flygplatsen', '119 €',
+      'Priserna inkluderar moms. Nattetid kl. 22–06, på söndagar och helgdagar är priset 25 % högre.', 'Hela prislistan',
+      'Varför DriveMe', 'Namnskylt i ankomsthallen', '60 minuters väntetid från landningen ingår i hämtningen', 'Hjälp med bagaget',
+      'Vanliga frågor', 'Vad händer om mitt flyg är försenat?', 'Ge oss flygnumret när du bokar, så planerar vi hämtningen efter det. Väntetiden räknas från landningen.',
+      'Hur många passagerare ryms?', '1–3 passagerare. Priset gäller per bil, inte per person.', 'Läs mer om privatchaufför', 'Namn', 'Skicka'],
+  },
 };
 const file = (p) => `${p.slice(1)}index.html`;
 const mainOf = (html) => /<main[^>]*>([\s\S]*?)<\/main>/.exec(html)[1];
@@ -56,15 +67,15 @@ test('the airport pages carry the brief\'s texts in its order', async () => {
   }
 });
 
-test('canonical, hreflang, sitemap and language switch know there is no Swedish page', async () => {
+test('canonical, hreflang, sitemap and language switch know all three languages', async () => {
   const xml = await read('sitemap.xml');
   for (const p of Object.values(PAGES)) {
     const html = await read(file(p.path));
     assert.ok(html.includes(`<link rel="canonical" href="https://driveme.fi${p.path}">`));
     const alt = [...html.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="https:\/\/driveme\.fi([^"]+)">/g)].map((m) => [m[1], m[2]]);
-    assert.deepEqual(alt, [['fi-FI', PAGES.fi.path], ['en-FI', PAGES.en.path], ['x-default', PAGES.fi.path]]);
+    assert.deepEqual(alt, [['fi-FI', PAGES.fi.path], ['en-FI', PAGES.en.path], ['sv-FI', PAGES.sv.path], ['x-default', PAGES.fi.path]]);
     assert.equal(/<meta name="robots"[^>]*noindex/.test(html), false);
-    assert.match(html, /<a href="\/sv\/privatchauffor\/" hreflang="sv-FI"/);
+    for (const q of Object.values(PAGES)) assert.ok(new RegExp(`<a href="${q.path}" hreflang=`).test(html), `${p.path} does not switch to ${q.path}`);
     assert.equal(xml.split(`<loc>https://driveme.fi${p.path}</loc>`).length - 1, 1);
   }
 });
@@ -96,8 +107,9 @@ test('structured data matches the page', async () => {
 });
 
 test('production will not build before the owner has said yes to the airport pages', async () => {
-  if (pageApprovals.airportPages.approved) return;
-  assert.deepEqual(awaitingOwner(), ['airportPages']);
+  const waiting = Object.keys(pageApprovals).filter((k) => !pageApprovals[k].approved);
+  if (!waiting.length) return;
+  assert.deepEqual(awaitingOwner(), waiting);
   const run = await new Promise((resolve) => {
     execFile(process.execPath, ['build/build.mjs'], { cwd: ROOT, env: { ...process.env, CONTEXT: 'production' } },
       (error, stdout, stderr) => resolve({ code: error ? error.code : 0, stderr }));

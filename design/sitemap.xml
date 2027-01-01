@@ -490,6 +490,7 @@
     <loc>https://driveme.fi/lentokenttakuljetus/</loc>
     <xhtml:link rel="alternate" hreflang="fi-FI" href="https://driveme.fi/lentokenttakuljetus/"/>
     <xhtml:link rel="alternate" hreflang="en-FI" href="https://driveme.fi/en/helsinki-airport-transfer/"/>
+    <xhtml:link rel="alternate" hreflang="sv-FI" href="https://driveme.fi/sv/flygplatstransfer/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://driveme.fi/lentokenttakuljetus/"/>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -498,6 +499,16 @@
     <loc>https://driveme.fi/en/helsinki-airport-transfer/</loc>
     <xhtml:link rel="alternate" hreflang="fi-FI" href="https://driveme.fi/lentokenttakuljetus/"/>
     <xhtml:link rel="alternate" hreflang="en-FI" href="https://driveme.fi/en/helsinki-airport-transfer/"/>
+    <xhtml:link rel="alternate" hreflang="sv-FI" href="https://driveme.fi/sv/flygplatstransfer/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://driveme.fi/lentokenttakuljetus/"/>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://driveme.fi/sv/flygplatstransfer/</loc>
+    <xhtml:link rel="alternate" hreflang="fi-FI" href="https://driveme.fi/lentokenttakuljetus/"/>
+    <xhtml:link rel="alternate" hreflang="en-FI" href="https://driveme.fi/en/helsinki-airport-transfer/"/>
+    <xhtml:link rel="alternate" hreflang="sv-FI" href="https://driveme.fi/sv/flygplatstransfer/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://driveme.fi/lentokenttakuljetus/"/>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>

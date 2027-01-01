@@ -7,8 +7,8 @@
  * come from api/_lib/pricing.js. `note` repeats the owner's own sentences from
  * the chauffeur page, so nobody meets the night price only in the quote.
  *
- * Finnish and English only: the owner has not written a Swedish page. Headings
- * and form labels come from content/chauffeur.mjs.
+ * The Swedish texts came from the owner on 1 January 2027, final as well.
+ * Headings and form labels come from content/chauffeur.mjs.
  */
 
 import { CHAUFFEUR as C } from '../api/_lib/pricing.js';
@@ -58,6 +58,29 @@ export const airport = {
     faq: [
       { q: 'What if my flight is late?', a: 'Give us the flight number when you book and we plan the pickup around it. Waiting time is counted from landing.' },
       { q: 'How many passengers fit?', a: '1–3 passengers. The price is per car, not per person.' },
+    ],
+  },
+  sv: {
+    slug: 'flygplatstransfer',
+    nav: 'Flygplatstransfer',
+    title: 'Flygplatstransfer Helsingfors-Vanda, fast pris | DriveMe',
+    description: `Privat flygplatstransfer med premiumbil. Till flygplatsen ${C.toAirport} €, från flygplatsen ${C.fromAirport} € med namnskylt och 60 minuters väntetid. Begär offert.`,
+    h1: 'Flygplatstransfer till Helsingfors-Vanda',
+    sub: 'Egen förare och premiumbil. Fast pris före resan.',
+    pricesTitle: 'Priser',
+    prices: [
+      { t: 'Till flygplatsen från Helsingfors, Esbo, Vanda eller Grankulla', price: `${C.toAirport} €` },
+      { t: 'Hämtning på flygplatsen', price: `${C.fromAirport} €` },
+    ],
+    note: 'Priserna inkluderar moms. Nattetid kl. 22–06, på söndagar och helgdagar är priset 25 % högre.',
+    points: [
+      'Namnskylt i ankomsthallen',
+      '60 minuters väntetid från landningen ingår i hämtningen',
+      'Hjälp med bagaget',
+    ],
+    faq: [
+      { q: 'Vad händer om mitt flyg är försenat?', a: 'Ge oss flygnumret när du bokar, så planerar vi hämtningen efter det. Väntetiden räknas från landningen.' },
+      { q: 'Hur många passagerare ryms?', a: '1–3 passagerare. Priset gäller per bil, inte per person.' },
     ],
   },
 };

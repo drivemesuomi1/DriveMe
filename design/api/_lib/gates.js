@@ -86,6 +86,7 @@ export const SERVICE_GATES = {
  */
 export const pageApprovals = {
   airportPages: { approved: true }, // content/airport.mjs (fi, en): owner's yes, 1 January 2027
+  airportSwedish: { approved: false }, // content/airport.mjs (sv)
 };
 
 /** What is built and open in the code but still waits for the owner. */
